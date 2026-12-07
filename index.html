@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<title>Learning Path</title>
+<meta name="claude:search" content="A personal daily learning app in the style of a gamified language course. Pick a subject tile, then learn, practise with spaced-repetition cards, sit an exam and review what you have learned so far. Includes an English vocabulary course with weekly stories, an AI concept of the day with a discussion chat, trading terms applied to a brokerage watchlist with live prices, and a builder for new subjects.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: encouraging, quick, a coach in your pocket; short sentences, big targets.
+   IDEA: a trail of lesson stones you walk each day, with a streak flame that keeps it warm.
+   PICTURE: the home band itself: streak flame, today's ring and subject stones, then the winding week path.
+   COLOUR and TYPE: cobalt field, saffron flame, each subject its own colour; Nunito rounded, chunky buttons.
+   LAYOUT: one centred column up to 900px; sticky section tabs; lesson player fills the screen. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#11131b);--sf:light-dark(#f3f4f8,#1b1e2a);--sf2:light-dark(#e7e9f1,#262a39);
+--ink:light-dark(#1a1c29,#eef0f7);--mut:light-dark(#5d6275,#a3a9bd);--line:light-dark(#e1e3ec,#2c3142);
+--pri:#3b5bfd;--pri2:#2b45cf;--acc:#ffb020;--ok:#1f9d62;--ok2:#15784a;--bad:#e5484d;--bad2:#b8343a;
+--okbg:light-dark(#e3f6ec,#173326);--badbg:light-dark(#fde8e8,#3a1d20)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:500 16px/1.55 Nunito,ui-rounded,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance;font-weight:900}
+h1{font-size:clamp(28px,5vw,40px)}h2{font-size:22px}h3{font-size:18px}
+.wrap{max-width:900px;margin:0 auto;padding:0 max(4vw,14px)}
+.hero{background:var(--pri);color:#fff;padding:22px 0 26px}
+.hero .top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.hero .greet{flex:1 1 260px}.hero .greet p{margin:4px 0 0;opacity:.88}
+.pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.16);border-radius:999px;padding:6px 12px;font-weight:800}
+.pill svg{width:22px;height:22px}
+.today{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;margin-top:20px;background:rgba(255,255,255,.1);border-radius:22px;padding:16px}
+.ring{width:96px;height:96px}
+.todo{display:grid;gap:8px}
+.todo button{display:flex;justify-content:space-between;gap:10px;align-items:center;background:#fff;color:#1a1c29;border:0;border-radius:14px;padding:10px 14px;font-weight:800;cursor:pointer;min-height:44px;text-align:left;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.todo button span:last-child{color:var(--pri);white-space:nowrap}
+.week{display:flex;gap:6px;margin-top:14px}
+.week div{flex:1;text-align:center;font-size:13px;opacity:.9}
+.week i{display:block;margin:4px auto 0;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.18)}
+.week i.on{background:var(--acc);box-shadow:0 0 0 3px rgba(255,176,32,.35)}
+.sec{padding-block:24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px;margin-top:14px}
+.tile{position:relative;border:0;text-align:left;border-radius:22px;padding:18px;color:#fff;background:var(--c);box-shadow:0 5px 0 var(--c2);cursor:pointer;min-height:150px;display:flex;flex-direction:column;gap:6px;transition:transform .12s}
+.tile:active{transform:translateY(3px);box-shadow:0 2px 0 var(--c2)}
+.tile svg.ic{width:42px;height:42px}
+.tile b{font-size:20px;font-weight:900;line-height:1.15}.tile small{opacity:.9;font-size:14px}
+.tile .bar{margin-top:auto;height:10px;background:rgba(255,255,255,.25);border-radius:9px;overflow:hidden}.tile .bar i{display:block;height:100%;background:#fff;border-radius:9px}
+.tile.add{background:var(--sf);color:var(--ink);box-shadow:0 5px 0 var(--sf2);align-items:center;justify-content:center;text-align:center;border:2px dashed var(--line)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 20px;border-radius:16px;border:0;font-weight:900;font-size:16px;cursor:pointer;background:var(--pri);color:#fff;box-shadow:0 4px 0 var(--pri2);transition:transform .1s}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 var(--pri2)}
+.btn.ghost{background:var(--sf);color:var(--ink);box-shadow:0 4px 0 var(--sf2)}
+.btn.ok{background:var(--ok);box-shadow:0 4px 0 var(--ok2)}.btn.bad{background:var(--bad);box-shadow:0 4px 0 var(--bad2)}
+.btn.sm{min-height:40px;padding:6px 14px;font-size:15px;border-radius:13px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.btn.wide{width:100%}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.head{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.head .row{display:flex;align-items:center;gap:10px;padding:10px 0}
+.back{border:0;background:var(--sf);border-radius:12px;width:44px;height:44px;cursor:pointer;font-size:22px;font-weight:900}
+.badge{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--c);color:#fff;flex:none}.badge svg{width:26px;height:26px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px}
+.tabs button{flex:none;border:0;border-radius:12px;padding:8px 14px;min-height:42px;font-weight:800;background:var(--sf);cursor:pointer}
+.tabs button.on{background:var(--c);color:#fff}
+.card{background:var(--sf);border-radius:20px;padding:18px}
+.muted{color:var(--mut)}.small{font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
+.stat{background:var(--sf);border-radius:16px;padding:12px 14px}.stat b{display:block;font-size:28px;font-weight:900;line-height:1.1}.stat span{font-size:14px;color:var(--mut)}
+.path{display:grid;gap:14px;margin-top:10px}
+.wk{background:var(--sf);border-radius:20px;padding:14px 16px}
+.wk h3{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.nodes{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+.node{width:62px;height:62px;border-radius:50%;border:0;cursor:pointer;font-weight:900;font-size:15px;background:var(--sf2);color:var(--mut);box-shadow:0 4px 0 rgba(0,0,0,.15);display:grid;place-items:center;line-height:1}
+.node.done{background:var(--ok);color:#fff;box-shadow:0 4px 0 var(--ok2)}
+.node.next{background:var(--pri);color:#fff;box-shadow:0 4px 0 var(--pri2);animation:pulse 1.8s infinite}
+.node.rev{border-radius:18px;width:auto;padding:0 14px;background:var(--acc);color:#3a2600;box-shadow:0 4px 0 #c98400}
+@keyframes pulse{50%{box-shadow:0 4px 0 var(--pri2),0 0 0 8px rgba(59,91,253,.2)}}
+@media (prefers-reduced-motion:reduce){.node.next{animation:none}.tile,.btn{transition:none}}
+.overlay{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;display:flex;flex-direction:column}
+.ohead{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:12px;padding:12px max(4vw,14px);z-index:2}
+.prog{flex:1;height:16px;background:var(--sf2);border-radius:9px;overflow:hidden}.prog i{display:block;height:100%;background:var(--ok);border-radius:9px;transition:width .3s}
+.obody{flex:1;width:100%;max-width:760px;margin:0 auto;padding:8px max(4vw,14px) 40px}
+.ofoot{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px max(4vw,14px) calc(12px + env(safe-area-inset-bottom))}
+.ofoot .in{max-width:760px;margin:0 auto;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ofoot .in .grow{flex:1 1 200px}
+.fb{border-radius:16px;padding:12px 16px;font-weight:800}.fb.ok{background:var(--okbg);color:var(--ok)}.fb.bad{background:var(--badbg);color:var(--bad)}
+.story{font-size:18px;line-height:1.75}
+.hl{background:light-dark(#fff1cc,#4a3a12);border-radius:6px;padding:0 3px;border:0;font:inherit;font-weight:900;cursor:pointer;color:inherit}
+.word{font-size:clamp(34px,7vw,48px);font-weight:900;line-height:1.05;margin:6px 0}
+.pron{color:var(--mut);font-size:17px}
+.chip{display:inline-block;border-radius:999px;padding:3px 12px;font-weight:800;font-size:14px;background:var(--sf2)}
+.chip.noun{background:#dbe4ff;color:#2238a8}.chip.verb{background:#ffe2d6;color:#a3360f}.chip.adjective{background:#dff5e6;color:#17663f}.chip.adverb{background:#f0e1ff;color:#6528a8}
+.opts{display:grid;gap:10px;margin-top:10px}
+.opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.opt{border:2px solid var(--line);background:var(--bg);border-radius:16px;padding:12px 14px;min-height:50px;text-align:left;cursor:pointer;font-weight:700;box-shadow:0 3px 0 var(--line)}
+.opt.sel{border-color:var(--pri);background:light-dark(#eef1ff,#20284d);box-shadow:0 3px 0 var(--pri)}
+.opt.right{border-color:var(--ok);background:var(--okbg);box-shadow:0 3px 0 var(--ok)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg);box-shadow:0 3px 0 var(--bad)}
+.opt[disabled]{cursor:default}
+.q{margin-top:22px}.q h3{font-size:16px;color:var(--mut);font-weight:800}
+.match{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:10px}
+.match .col{display:grid;gap:10px;align-content:start}
+.opt.gone{opacity:.35;pointer-events:none;border-color:var(--ok)}
+.list{display:grid;gap:8px;margin-top:12px}
+.li{background:var(--sf);border-radius:16px;padding:12px 14px;cursor:pointer;border:0;text-align:left;width:100%}
+.li .r1{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.li .r1 b{font-size:18px;font-weight:900}
+.dots{margin-left:auto;display:flex;gap:3px}.dots i{width:9px;height:9px;border-radius:50%;background:var(--sf2)}.dots i.on{background:var(--ok)}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.filters button{border:0;border-radius:999px;padding:6px 14px;min-height:38px;font-weight:800;background:var(--sf);cursor:pointer}.filters button.on{background:var(--ink);color:var(--bg)}
+input[type=text],input[type=search],textarea,select{width:100%;border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:11px 14px;font-size:16px}
+textarea{resize:vertical;min-height:90px}
+label{font-weight:800;display:block;margin:14px 0 6px}
+.chat{display:grid;gap:10px;margin-top:14px}
+.msg{padding:12px 14px;border-radius:18px;max-width:88%;white-space:pre-wrap}
+.msg.u{justify-self:end;background:var(--c);color:#fff;border-bottom-right-radius:6px}
+.msg.a{background:var(--sf);border-bottom-left-radius:6px}
+.sugg{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.sugg button{border:2px solid var(--c);color:inherit;background:var(--bg);border-radius:14px;padding:8px 12px;min-height:44px;font-weight:700;cursor:pointer;text-align:left}
+.lesson p{margin:.6em 0}
+.lesson .box{border-left:5px solid var(--c);background:var(--sf);border-radius:0 16px 16px 0;padding:12px 16px;margin:14px 0}
+.terms{display:grid;gap:8px;margin-top:8px}.terms div{background:var(--sf);border-radius:14px;padding:10px 14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:14px;font-weight:800;z-index:50;max-width:90vw}
+.modal{position:fixed;inset:0;z-index:30;background:rgba(10,12,20,.5);display:grid;place-items:center;padding:16px}
+.modal .card{background:var(--bg);max-width:520px;width:100%;max-height:90vh;overflow:auto}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}.swatches button{width:44px;height:44px;border-radius:50%;border:3px solid transparent;cursor:pointer}.swatches button.on{border-color:var(--ink)}
+.end{text-align:center;padding:30px 0}.end .big{font-size:64px;font-weight:900;color:var(--ok);line-height:1}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.row2{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.timer{font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:600px){.today{grid-template-columns:1fr;justify-items:center}.todo{width:100%}.opts.two{grid-template-columns:1fr 1fr}.match{grid-template-columns:1fr 1fr}.node{width:54px;height:54px}}
+</style>
+</head>
+<body>
+<div id="app"><div class="hero"><div class="wrap"><h1>Learning Path</h1><p>Loading your subjects…</p></div></div></div>
+<div id="layer"></div>
+<script>
+{
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=(a,n)=>shuffle(a).slice(0,n);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=(d=new Date())=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const dayNum=(d=new Date())=>Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5);
+const TODAY=()=>dayNum();
+const fromDayNum=n=>{const d=new Date(n*864e5);return new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())};
+let toastT;function toast(t){const el=document.createElement('div');el.className='toast';el.textContent=t;document.body.appendChild(el);clearTimeout(toastT);toastT=setTimeout(()=>el.remove(),2600)}
+const ICON={
+book:'<svg class="ic" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"><path d="M6 10c6-2 12-2 18 2v28c-6-4-12-4-18-2z" fill="rgba(255,255,255,.25)"/><path d="M42 10c-6-2-12-2-18 2v28c6-4 12-4 18-2z"/></svg>',
+bulb:'<svg class="ic" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path d="M24 6a12 12 0 0 0-7 21.7c1.4 1 2 2.4 2 4V34h10v-2.3c0-1.6.7-3 2-4A12 12 0 0 0 24 6z" fill="rgba(255,255,255,.25)"/><path d="M19 40h10M21 44h6"/></svg>',
+chart:'<svg class="ic" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 40h36"/><path d="M8 32l9-10 8 6 13-16"/><path d="M31 12h7v7"/></svg>',
+star:'<svg class="ic" viewBox="0 0 48 48" fill="rgba(255,255,255,.25)" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"><path d="M24 5l5.8 12 13 1.8-9.5 9 2.4 13L24 34.6 12.3 40.8l2.4-13-9.5-9 13-1.8z"/></svg>',
+plus:'<svg class="ic" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M24 10v28M10 24h28"/></svg>',
+flame:'<svg viewBox="0 0 32 32"><path d="M16 2c1 6 8 8 8 17a8 8 0 0 1-16 0c0-4 2-7 4-9 0 3 1 5 3 6-1-6 0-10 1-14z" fill="#ffb020"/><path d="M16 17c3 2 4 4 4 6a4 4 0 0 1-8 0c0-2 2-4 4-6z" fill="#fff3c4"/></svg>'};
+
+/* ---------- storage: claude db (private per person) with local cache ---------- */
+const store={db:null,uid:null,ready:false};
+const C=window.claude;
+async function initStore(){
+  try{
+    if(!C||!C.use)return;
+    const [db,user]=await Promise.all([C.use('db'),C.use('user')]);
+    if(db&&user){const id=await user.id();if(id){store.db=db;store.uid=id}}
+  }catch(e){}
+}
+const ref=n=>store.db.collection('data/users/'+store.uid).doc(n);
+function lsGet(n){try{return JSON.parse(localStorage.getItem('lp:'+n))}catch(e){return null}}
+function lsSet(n,v){try{localStorage.setItem('lp:'+n,JSON.stringify(v))}catch(e){}}
+async function load(n){
+  const local=lsGet(n);let remote=null;
+  if(store.db){try{const s=await Promise.race([ref(n).get(),new Promise((_,r)=>setTimeout(()=>r({code:'timeout'}),10000))]);remote=s.exists?s.data():null}catch(e){}}
+  if(remote&&(!local||(remote.u||0)>=(local.u||0)))return JSON.parse(JSON.stringify(remote));
+  if(local&&store.db)save(n,local);
+  return local;
+}
+const pend={},busy={},timers={};
+function save(n,v){v.u=Date.now();lsSet(n,v);if(!store.db)return;pend[n]=v;clearTimeout(timers[n]);timers[n]=setTimeout(()=>flush(n),1200)}
+async function flush(n){
+  if(!store.db||busy[n]||!(n in pend))return;
+  const v=pend[n];delete pend[n];busy[n]=true;
+  try{await ref(n).set(JSON.parse(JSON.stringify(v)))}
+  catch(e){if(e&&e.code==='unavailable'){if(!(n in pend))pend[n]=v;setTimeout(()=>flush(n),2500+Math.random()*2000)}else if(e&&e.code==='quota_exceeded')toast('Storage is full: progress is kept on this device for now');}
+  busy[n]=false;if(n in pend)flush(n);
+}
+addEventListener('pagehide',()=>{for(const n in pend)flush(n)});
+
+/* ---------- AI (Claude) ---------- */
+let aiP=null;
+async function ai(){if(!C||!C.use)return null;if(!aiP)aiP=C.use('sample');return aiP}
+async function askAI(input,opts={}){
+  const s=await ai();if(!s)throw{code:'not_granted',message:'AI is not available in this view'};
+  const r=await s(input,opts);return r.text||'';
+}
+function parseJSON(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('No JSON');return JSON.parse(t.slice(a,b+1))}
+function aiErr(e){return e&&e.code==='rate_limited'?'Claude is busy. Try again in a minute.':e&&e.code==='not_granted'?'AI needs permission. Open this page in Claude and allow it.':'Could not reach Claude just now. Try again.'}
+
+/* ---------- IBKR (read-only: watchlists and prices) ---------- */
+const IB='Interactive Brokers IBKR';
+async function ibCall(tool,input){if(!C||!C.use)throw{code:'not_granted'};const m=await C.use('mcp');if(!m)throw{code:'not_granted'};const r=await m.callTool(IB,tool,input);return r.payload}
+function ibErr(e){const c=e&&e.code;return c==='needs_reauth'?'Reconnect Interactive Brokers in claude.ai Settings → Connectors, then tap again.':c==='server_not_connected'?'Add the Interactive Brokers connector in claude.ai Settings → Connectors, then tap again.':c==='selection_required'?'Choose which Interactive Brokers connection to use in the prompt, then tap again.':['not_in_manifest','approval_required','consent_required'].includes(c)?'IBKR access was not allowed for this page. Tap again to allow it.':['not_granted','capability_disabled','capability_removed'].includes(c)?'IBKR can only be reached when this page is open in Claude.':c==='server_unavailable'?'IBKR is not answering right now. Try again in a moment.':'Could not read IBKR: '+String(e&&e.message||'unknown error').slice(0,140)}
+const num=v=>typeof v==='number'&&isFinite(v)?v:null;
+async function ibLoad(D,listId){
+  const wl=D.wl||(D.wl={lists:[],id:null,name:'',items:[],snap:{},at:0});
+  if(!listId||!wl.lists.length){const p=await ibCall('get_watchlists',{});wl.lists=((p&&p.watchlists)||[]).map(x=>({id:String(x.id),name:String(x.name)}));
+    if(!listId)listId=wl.id&&wl.lists.some(x=>x.id===wl.id)?wl.id:((wl.lists.find(x=>/top/i.test(x.name))||wl.lists[0]||{}).id)}
+  if(!listId)throw{code:'tool_error',message:'No watchlists found in IBKR'};
+  const p=await ibCall('get_watchlist',{id:String(listId)});
+  wl.id=String(listId);wl.name=String((p&&p.name)||'');
+  wl.items=((p&&p.instruments)||[]).filter(x=>/^\d+$/.test(String(x.contract_id_ex))).slice(0,10).map(x=>({c:String(x.contract_id_ex),t:String(x.contract_description)}));
+  await ibPrices(D);
+}
+async function ibPrices(D){const wl=D.wl;if(!wl||!wl.items.length)return;
+  const p=await ibCall('get_price_snapshot',{contract_id_exs:wl.items.map(x=>x.c+'@SMART'),market_data_names:['last','change','misc_statistics']})||{};
+  wl.snap={};wl.items.forEach(x=>{const r=p[x.c+'@SMART'];if(!r)return;const m=r['misc-statistics']||{};
+    wl.snap[x.t]={p:num(r.last&&r.last.price),ch:num(r.change&&r.change.change_pct),h:num(m.high_52w),l:num(m.low_52w),o:num(m.open_52w)}});
+  wl.at=Date.now();
+}
+const f2=v=>v==null?'–':v.toFixed(2);
+function wlText(D){const wl=D.wl;if(!wl||!wl.items.length)return '';return wl.items.map(x=>{const q=wl.snap[x.t]||{};return `${x.t}: last ${f2(q.p)}, day ${q.ch==null?'n/a':q.ch+'%'}, 52-week low ${f2(q.l)} / high ${f2(q.h)}, price a year ago ${f2(q.o)}`}).join('\n')}
+function wlPanel(s,D){const wl=D.wl;
+  const rows=wl&&wl.items.length?wl.items.map(x=>{const q=wl.snap[x.t]||{};const pos=q.p!=null&&q.h!=null&&q.l!=null&&q.h>q.l?Math.round((q.p-q.l)/(q.h-q.l)*100):null;const bd=(D.bd||{})[x.t];
+    return `<div class="li" style="cursor:default"><div class="r1"><b>${esc(x.t)}</b><span>${f2(q.p)}</span><span style="color:${q.ch==null?'var(--mut)':q.ch>=0?'var(--ok)':'var(--bad)'};font-weight:800">${q.ch==null?'':(q.ch>=0?'+':'')+q.ch.toFixed(2)+'%'}</span>${pos!=null?`<span class="muted small" title="Where the price sits in its 52-week range">52w range ${pos}%</span>`:''}<button class="btn ghost sm" style="margin-left:auto" data-bd="${esc(x.t)}">Break it down</button></div>${bd?`<div class="msg a" style="max-width:none;margin-top:10px">${esc(bd.text)}</div><div class="note">Written ${esc(bd.date)} · education, not advice</div>`:''}<div id="bd-${esc(x.t)}"></div></div>`}).join(''):'';
+  return `<div class="card" style="margin-bottom:22px"><div class="row2"><div style="flex:1 1 220px"><h2>Your watchlist</h2><p class="muted small" style="margin:4px 0 0">${wl&&wl.items.length?`${esc(wl.name)} · ${wl.items.length} stocks · prices ${new Date(wl.at).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})}`:'Read-only link to your Interactive Brokers watchlists. Nothing here can place orders.'}</p></div>
+  ${wl&&wl.lists.length>1?`<select id="wlsel" style="width:auto" aria-label="Watchlist">${wl.lists.map(x=>`<option value="${esc(x.id)}" ${x.id===wl.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`:''}
+  <button class="btn sm" data-ib="1">${wl&&wl.items.length?'Refresh prices':'Connect IBKR'}</button></div><p class="note" id="iberr"></p><div class="list">${rows}</div>
+  ${wl&&wl.items.length?'<p class="note">Each new lesson applies its term to these companies. The first 10 stocks of the chosen list are used.</p>':''}</div>`}
+
+/* ---------- state ---------- */
+let V=[],W={},DAYS={};               // vocab data
+const S={meta:null,vocab:null,subs:null,ai:{}};
+const defMeta=()=>({dates:{},xp:{},goal:50,newPerDay:2,exams:[],lessonsDone:{}});
+const defVocab=()=>({cards:{},done:{}});
+function act(xp){const d=ymd();S.meta.dates[d]=1;S.meta.xp[d]=(S.meta.xp[d]||0)+xp;save('meta',S.meta)}
+function streak(){let n=0,t=TODAY();if(!S.meta.dates[ymd(fromDayNum(t))])t--;while(S.meta.dates[ymd(fromDayNum(t))]){n++;t--}return n}
+
+/* ---------- subjects ---------- */
+const COLORS=[['#3b5bfd','#2b45cf'],['#e2553e','#b23d2a'],['#0f9d74','#0a7457'],['#8a4bdb','#6a33b0'],['#e0861a','#b06610'],['#1e8bb8','#156a8e'],['#d4407a','#a52e5e']];
+const BUILTIN=[
+ {id:'vocab',kind:'vocab',name:'English vocabulary',sub:'1100 Words You Need to Know · 46 weeks',ci:0,icon:'book'},
+ {id:'director',kind:'ai',name:'Concept of the day',sub:'Director track · financial services & Dynamics 365',ci:1,icon:'bulb',
+  coach:'an executive coach and former EY partner',
+  brief:'The learner is a Senior Manager in EY consulting working toward promotion to Director. Their delivery work is Microsoft Dynamics 365 implementations (Finance & Operations, Customer Engagement, Power Platform), mostly for financial services clients (banking, insurance, asset management) but also other sectors. Teach what a Director must know: leadership, commercial acumen, business development, pricing and margin, account and practice management, client relationships, executive presence, risk and quality, and the financial services and Microsoft ecosystem context.',
+  example:'Always include a worked example from a financial services Dynamics 365 engagement.',
+  plan:['The trusted advisor equation','Building a 12-month account plan','Pricing a fixed-fee Dynamics 365 programme','Managing engagement margin and recoveries','Leading a pursuit and winning an RFP','Executive presence in steering committees','Delegation: from doing to leading','Sponsorship and building your Director case','Consortium bids and Microsoft partner co-sell','Scope control and change requests','Thought leadership that generates pipeline','Running a practice: utilisation, pyramid and bench','DORA and operational resilience for banks','Consumer Duty and what it means for CRM','IFRS 17 and finance transformation in insurance','Basel III endgame and finance data','Copilot and AI in Dynamics 365: the business case','Data migration risk in core finance programmes','Difficult conversations with clients','Coaching and growing managers','Negotiating commercial terms','Quality and risk management on engagements','Storytelling with numbers for CFOs','Building a sector proposition','Network mapping inside a client','Cross-selling across service lines','Recovering a troubled programme','Microsoft licensing and the partner ecosystem','Writing an executive summary that wins','Setting a team vision and culture']},
+ {id:'trading',kind:'ai',ibkr:true,name:'Trading terms',sub:'Terms applied to your IBKR watchlist',ci:2,icon:'chart',
+  coach:'an experienced equity analyst and trading educator',
+  brief:'The learner is building trading and investing literacy. Teach one term or concept per lesson, then apply it to the companies on the learner’s own watchlist (given below when available), otherwise to a real, well-known listed company. Label any figures as approximate and as of your knowledge, and say they should be checked against live data. This is education, not financial advice.',
+  example:'Always include a worked example applying the term to one of the watchlist companies, using the live figures given.',
+  plan:['Market capitalisation','Price-to-earnings ratio','Earnings per share','Revenue vs profit margins','Free cash flow','Dividend yield and payout ratio','Price-to-book ratio','EV/EBITDA','Moving averages (50 and 200 day)','Support and resistance','Relative Strength Index','Volume and liquidity','Bid, ask and spread','Market, limit and stop orders','Stop-loss and position sizing','Beta and volatility','Earnings season and guidance','Options: calls and puts','Implied volatility','Covered calls','Short selling','Sector rotation','Debt-to-equity','Return on equity','Moats and competitive advantage','Diversification and correlation','Risk-reward ratio','Dollar-cost averaging','Gaps and earnings reactions','Reading a 10-K quickly']}
+];
+const allSubs=()=>BUILTIN.filter(x=>x.kind==='vocab');
+const subById=id=>allSubs().find(s=>s.id===id);
+const col=s=>COLORS[s.ci%COLORS.length];
+
+/* ---------- vocab helpers ---------- */
+const stemOf=w=>{w=w.toLowerCase().replace(/\(.*?\)/g,'');if(w.length>6)return w.slice(0,-2);if(w.length>4&&/e$/.test(w))return w.slice(0,-1);return w};
+const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function storySentence(w){const d=DAYS[W[w].k],st=stemOf(w);const all=d.story.join(' ').match(/[^.!?]+[.!?]+["”’]?/g)||[];return (all.find(x=>x.toLowerCase().includes(st))||'').trim()}
+function bookSent(w){const d=DAYS[W[w].k];return d.sentences.find(s=>s.w===w)}
+const INT=[0,1,2,4,7,15,30,60,120];
+function grade(card,ok){const t=TODAY();if(ok){card.b=Math.min((card.b||0)+1,INT.length-1);card.due=t+INT[card.b];card.ok=(card.ok||0)+1}else{card.b=0;card.due=t;card.bad=(card.bad||0)+1}card.last=t}
+const dueList=cards=>Object.keys(cards).filter(k=>(cards[k].due??0)<=TODAY());
+function nextLesson(){for(const d of V)if(!S.vocab.done[d.k])return d;return null}
+function lessonsToday(){const t=ymd();return Object.values(S.vocab.done).filter(v=>v===t).length}
+
+/* ---------- AI subject data ---------- */
+async function aiData(id){if(!S.ai[id])S.ai[id]=(await load('ai-'+id))||{cards:{},index:[]};return S.ai[id]}
+function aiSave(id){save('ai-'+id,S.ai[id])}
+const lessonCache={};
+async function getLesson(id,key){const k=id+'|'+key;if(!(k in lessonCache))lessonCache[k]=await load('L-'+id+'-'+key);return lessonCache[k]}
+function putLesson(id,key,v){lessonCache[id+'|'+key]=v;save('L-'+id+'-'+key,v)}
+
+/* ---------- routing ---------- */
+let view={s:'home'};
+function go(v){view=v;const h=v.s==='home'?'home':v.id;try{if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h)}catch(e){}render();scrollTo(0,0)}
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(subById(h))go({s:'sub',id:h,tab:'learn'});else go({s:'home'})});
+
+/* ---------- render: home ---------- */
+function ringSVG(p){const r=40,c=2*Math.PI*r;return `<svg class="ring" viewBox="0 0 96 96"><circle cx="48" cy="48" r="${r}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="10"/><circle cx="48" cy="48" r="${r}" fill="none" stroke="#ffb020" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-Math.min(p,1))}" transform="rotate(-90 48 48)"/><text x="48" y="46" text-anchor="middle" fill="#fff" font-size="20" font-weight="900">${Math.round(Math.min(p,1)*100)}%</text><text x="48" y="64" text-anchor="middle" fill="#fff" font-size="11" opacity=".85">daily goal</text></svg>`}
+function home(){
+  const h=new Date().getHours(),gr=h<12?'Good morning':h<18?'Good afternoon':'Good evening';
+  const xp=S.meta.xp[ymd()]||0,due=dueList(S.vocab.cards).length,nl=nextLesson(),lt=lessonsToday(),np=S.meta.newPerDay;
+  const days=[];for(let i=6;i>=0;i--){const d=fromDayNum(TODAY()-i);days.push(`<div>${'SMTWTFS'[d.getDay()]}<i class="${S.meta.dates[ymd(d)]?'on':''}"></i></div>`)}
+  const dl=S.meta.lessonsDone.director===ymd();
+  const tiles=allSubs().map(s=>{const [c,c2]=col(s);let sub=esc(s.sub||s.brief||''),pct=0;
+    if(s.kind==='vocab'){const n=Object.keys(S.vocab.done).length;pct=n/V.length;sub=`${n} of ${V.length} lessons · ${Object.keys(S.vocab.cards).length} words learned`}
+    else{const d=S.ai[s.id];const n=d?d.index.length:0;pct=Math.min(n/30,1);sub=esc(s.sub||'Your subject')+` · ${n} lesson${n===1?'':'s'}`}
+    return `<button class="tile" style="--c:${c};--c2:${c2}" data-go="${esc(s.id)}">${ICON[s.icon]||ICON.star}<b>${esc(s.name)}</b><small>${sub}</small><span class="bar"><i style="width:${Math.round(pct*100)}%"></i></span></button>`}).join('');
+  return `<div class="hero"><div class="wrap">
+  <div class="top"><div class="greet"><h1>${gr}</h1><p>A little every day. Pick up where you left off.</p></div>
+  <span class="pill" title="Day streak">${ICON.flame}${streak()} day streak</span><span class="pill">${xp} XP today</span></div>
+  <div class="today">${ringSVG(xp/S.meta.goal)}<div class="todo">
+   <button data-start="review"><span>Vocabulary reviews due</span><span>${due?due+' words →':'All clear ✓'}</span></button>
+   <button data-start="lesson"><span>New lesson${nl?': Week '+nl.week+' Day '+nl.day:''}</span><span>${lt}/${np} today →</span></button>
+  </div></div>
+  <div class="week">${days.join('')}</div></div></div>
+  <div class="wrap sec"><h2>Your subjects</h2><div class="grid">${tiles}<a class="tile add" style="text-decoration:none" href="https://claude.ai/artifact/4kp4rWrHwWmnz4jPdL7aKX">${ICON.bulb}<b>Concept of the day & Trading</b><small class="muted">Open the full app in Claude</small></a></div>
+  <div class="card" style="margin-top:22px"><div class="row2"><div style="flex:1 1 220px"><h3>Daily settings</h3><p class="muted small" style="margin:4px 0 0">Progress is saved in this browser on this device. Use Backup to copy it, and Restore to move it to another device.</p></div>
+  <label style="margin:0">XP goal <select id="goal">${[30,50,80,120,200].map(v=>`<option ${v===S.meta.goal?'selected':''}>${v}</option>`).join('')}</select></label>
+  <label style="margin:0">New lessons a day <select id="npd">${[1,2,3,4,6,10,20].map(v=>`<option value="${v}" ${v===np?'selected':''}>${v} (${v*5} words)</option>`).join('')}</select></label></div>
+  <div class="row2" style="margin-top:14px"><button class="btn ghost sm" data-backup="1">Backup progress</button><button class="btn ghost sm" data-restore="1">Restore progress</button><span id="bkmsg" class="small muted"></span></div><div id="bkbox"></div></div></div>`;
+}
+
+/* ---------- render: subject ---------- */
+const TABS=[['learn','Learn'],['practice','Practice'],['exam','Exam'],['learned','Learned so far']];
+function subHead(s){const [c]=col(s);return `<div class="head" style="--c:${c}"><div class="wrap"><div class="row"><button class="back" data-go="home" aria-label="Back to home">‹</button><span class="badge">${ICON[s.icon]||ICON.star}</span><div style="flex:1"><h2>${esc(s.name)}</h2><div class="muted small">${esc(s.sub||'')}</div></div>${s.kind==='ai'&&!BUILTIN.includes(s)?`<button class="btn ghost sm" data-delsub="${esc(s.id)}">Remove</button>`:''}</div>
+<div class="tabs" role="tablist">${TABS.map(([k,l])=>`<button role="tab" class="${view.tab===k?'on':''}" data-tab="${k}">${l}</button>`).join('')}</div></div></div>`}
+async function subject(){const s=subById(view.id);if(!s){go({s:'home'});return ''}
+  const [c]=col(s);let body='';
+  if(s.kind==='vocab')body=vocabTab();else{await aiData(s.id);body=await aiTab(s)}
+  return subHead(s)+`<div class="wrap sec" style="--c:${c}">${body}</div>`}
+
+/* ---------- vocab tabs ---------- */
+let wkOpen=null,lFilter='all',lQuery='';
+function vocabTab(){
+  const t=view.tab,cards=S.vocab.cards,due=dueList(cards).length,learned=Object.keys(cards).length;
+  if(t==='learn'){
+    const nl=nextLesson();const cur=nl?nl.week:46;if(wkOpen===null)wkOpen=cur;
+    let html=`<div class="row2"><div style="flex:1 1 260px"><h2>${nl?'Next up: Week '+nl.week+', Day '+nl.day:'Course complete'}</h2><p class="muted" style="margin:4px 0 0">${nl?esc(nl.title)+' · read the story, meet 5 words, use them, match them.':'You have finished every lesson. Keep practising.'}</p></div>${nl?`<button class="btn" data-lesson="${nl.k}">Start lesson</button>`:''}</div><div class="path">`;
+    for(let w=1;w<=46;w++){const ds=V.filter(d=>d.week===w),n=ds.filter(d=>S.vocab.done[d.k]).length;
+      const open=w===wkOpen;
+      html+=`<div class="wk"><h3><span>Week ${w}</span><button class="btn ghost sm" data-wk="${w}">${n}/4 ${open?'▴':'▾'}</button></h3>${open?`<div class="nodes">${ds.map(d=>`<button class="node ${S.vocab.done[d.k]?'done':nl&&nl.k===d.k?'next':''}" data-lesson="${d.k}" aria-label="Week ${w} day ${d.day}: ${esc(d.title)}">D${d.day}</button>`).join('')}<button class="node rev" data-wexam="${w}">Week review</button></div><p class="muted small" style="margin:10px 0 0">${ds.map(d=>esc(d.title)).join(' · ')}</p>`:''}</div>`}
+    return html+'</div>';
+  }
+  if(t==='practice'){
+    return `<h2>Practice</h2><p class="muted">Each card asks for the meaning, the part of speech and the sentence it belongs in. Miss any part and the word comes back sooner; get it right and it moves further out (1, 2, 4, 7, 15, 30, 60 days).</p>
+    <div class="stats"><div class="stat"><b>${due}</b><span>due now</span></div><div class="stat"><b>${learned}</b><span>words learned</span></div><div class="stat"><b>${Object.values(cards).filter(c=>c.b>=5).length}</b><span>mastered</span></div></div>
+    ${due?`<button class="btn wide" data-start="review">Practise ${Math.min(due,20)} due word${due===1?'':'s'}</button>`:learned?`<div class="card"><h3>Nothing due right now</h3><p class="muted">Well done. You can still drill your weakest words.</p><button class="btn" data-start="weak">Practise 10 weakest words</button></div>`:`<div class="card"><h3>No words yet</h3><p class="muted">Finish a lesson in Learn and mark the words as learned. They will show up here.</p><button class="btn" data-tab="learn">Go to Learn</button></div>`}`;
+  }
+  if(t==='exam'){
+    const weeks=[...new Set(Object.keys(cards).map(w=>W[w]&&W[w].week))].filter(Boolean).sort((a,b)=>a-b);
+    const hist=(S.meta.exams||[]).filter(e=>e.s==='vocab').slice(-6).reverse();
+    return `<h2>Exam</h2><p class="muted">A mixed, timed test: meanings, words from definitions, sentence gaps, parts of speech and idioms. Wrong answers go straight back into practice.</p>
+    <div class="card"><label for="escope">What to test</label><select id="escope"><option value="all">All learned words (${learned})</option>${weeks.map(w=>`<option value="w${w}">Week ${w}</option>`).join('')}<option value="course">Any word in the course so far</option></select>
+    <label for="elen">Questions</label><select id="elen"><option>10</option><option selected>20</option><option>30</option><option>50</option></select>
+    <div style="margin-top:16px"><button class="btn wide" data-vexam="1">Start exam</button></div></div>
+    ${hist.length?`<h3 style="margin-top:22px">Recent results</h3><div class="list">${hist.map(e=>`<div class="li" style="cursor:default"><div class="r1"><b>${e.score}/${e.n}</b><span class="muted">${esc(e.label)} · ${esc(e.d)} · ${Math.round(e.t/60)} min</span></div></div>`).join('')}</div>`:''}`;
+  }
+  // learned so far
+  let ws=Object.keys(cards).map(w=>({w,c:cards[w],d:W[w]})).filter(x=>x.d);
+  const q=lQuery.toLowerCase();if(q)ws=ws.filter(x=>x.w.toLowerCase().includes(q)||x.d.def.toLowerCase().includes(q));
+  if(lFilter==='due')ws=ws.filter(x=>(x.c.due??0)<=TODAY());if(lFilter==='weak')ws=ws.filter(x=>(x.c.bad||0)>0&&x.c.b<3);if(lFilter==='mastered')ws=ws.filter(x=>x.c.b>=5);
+  ws.sort((a,b)=>(a.c.due??0)-(b.c.due??0)||a.w.localeCompare(b.w));
+  const tot=Object.values(cards).reduce((a,c)=>[a[0]+(c.ok||0),a[1]+(c.bad||0)],[0,0]);
+  return `<h2>Learned so far</h2><div class="stats"><div class="stat"><b>${learned}</b><span>words</span></div><div class="stat"><b>${Object.keys(S.vocab.done).length}</b><span>lessons done</span></div><div class="stat"><b>${tot[0]+tot[1]?Math.round(tot[0]/(tot[0]+tot[1])*100)+'%':'–'}</b><span>accuracy</span></div><div class="stat"><b>${due}</b><span>due today</span></div></div>
+  <input type="search" id="lq" placeholder="Search words or meanings" value="${esc(lQuery)}" aria-label="Search learned words">
+  <div class="filters">${[['all','All'],['due','Due'],['weak','Needs work'],['mastered','Mastered']].map(([k,l])=>`<button class="${lFilter===k?'on':''}" data-lf="${k}">${l}</button>`).join('')}</div>
+  <div class="list">${ws.length?ws.slice(0,300).map(x=>wordRow(x)).join(''):`<p class="muted">No words here yet.</p>`}</div>`;
+}
+let openRow=null;
+function wordRow({w,c,d}){const dd=(c.due??0)-TODAY();const open=openRow===w;const bs=bookSent(w);
+  return `<div class="li" data-row="${esc(w)}" role="button" tabindex="0"><div class="r1"><b>${esc(w)}</b><span class="chip ${d.pos}">${d.pos}</span><span class="muted small">${dd<=0?'due now':'in '+dd+' day'+(dd===1?'':'s')}</span><span class="dots" aria-label="strength ${c.b} of 8">${INT.slice(1).map((_,i)=>`<i class="${i<c.b?'on':''}"></i>`).join('')}</span></div><div class="muted">${esc(d.def)}</div>
+  ${open?`<div style="margin-top:8px"><div class="pron">${esc(d.pron)}</div>${bs?`<p>“${esc(bs.s.replace('____',bs.a))}”</p>`:''}<p class="small muted">Week ${d.week} Day ${d.day} · right ${c.ok||0} · wrong ${c.bad||0}</p><div class="row2"><button class="btn sm" data-due="${esc(w)}">Review today</button><button class="btn ghost sm" data-forget="${esc(w)}">Remove from practice</button></div></div>`:''}</div>`}
+
+/* ---------- vocab lesson player ---------- */
+let L=null;
+function startLesson(k){const d=DAYS[k];L={k,d,step:0,i:0,marked:{},sent:{},match:{sel:null,done:{}},mOrder:shuffle(d.words.map(w=>w.def)),xp:0,wrong:0};renderL()}
+const STEPS=['Read','Words','Use them','Match','Idiom','Done'];
+function renderL(){
+  const d=L.d,lay=$('#layer');const prog=(L.step+(L.step===1?L.i/5:0))/5;
+  let body='',foot='';
+  if(L.step===0){
+    const stems=d.words.map(w=>stemOf(w.w));const re=new RegExp('\\b('+stems.map(reEsc).join('|')+')[\\w’-]*','gi');
+    body=`<p class="muted">Week ${d.week} · Day ${d.day} · Step 1 of 5</p><h1>${esc(d.title)}</h1><p class="muted">Read the story. Tap a highlighted word to see what it means.</p><div class="story">${d.story.map(p=>'<p>'+esc(p).replace(re,m=>{const i=stems.findIndex(s=>m.toLowerCase().startsWith(s));return `<button class="hl" data-peek="${i}">${m}</button>`})+'</p>').join('')}</div><div id="peek"></div>`;
+    foot=`<button class="btn wide" data-lnext="1">I've read it</button>`;
+  }else if(L.step===1){
+    const w=d.words[L.i],ss=storySentence(w.w),bs=bookSent(w.w);
+    body=`<p class="muted">Step 2 of 5 · word ${L.i+1} of 5</p><div class="card" style="margin-top:10px"><span class="chip ${w.pos}">${w.pos}</span><div class="word">${esc(w.w)}</div><div class="pron">${esc(w.pron)}</div><p style="font-size:20px;font-weight:800;margin:14px 0 6px">${esc(w.def)}</p>${ss?`<p class="muted">From the story: “${esc(ss)}”</p>`:''}${bs?`<p class="muted">Example: “${esc(bs.s.replace('____',bs.a))}”</p>`:''}</div>`;
+    foot=`<button class="btn ghost grow" data-lmark="0">Not yet</button><button class="btn ok grow" data-lmark="1">Mark learned ✓</button>`;
+  }else if(L.step===2){
+    const chips=d.words.map(w=>w.w);
+    body=`<p class="muted">Step 3 of 5</p><h2>Use the words</h2><p class="muted">Pick the word that fits each sentence. The book sometimes changes the ending (paradox → paradoxes).</p>`+d.sentences.map((s,i)=>{const a=L.sent[i];return `<div class="q"><p style="font-size:18px;margin:0">${i+1}. ${esc(s.s).replace('____',a?`<b style="color:${a===s.w?'var(--ok)':'var(--bad)'}">${esc(a===s.w?s.a:a)}</b>`:'<b>_____</b>')}</p><div class="opts two">${chips.map(c=>`<button class="opt ${a?(c===s.w?'right':c===a?'wrong':''):''}" ${a?'disabled':''} data-sent="${i}" data-w="${esc(c)}">${esc(c)}</button>`).join('')}</div></div>`}).join('');
+    foot=`<button class="btn wide" data-lnext="1" ${Object.keys(L.sent).length<5?'disabled':''}>Continue</button>`;
+  }else if(L.step===3){
+    body=`<p class="muted">Step 4 of 5</p><h2>Match each word to its meaning</h2><p class="muted">Tap a word, then its meaning.</p><div class="match"><div class="col">${d.words.map(w=>`<button class="opt ${L.match.done[w.w]?'gone':L.match.sel===w.w?'sel':''}" data-mw="${esc(w.w)}">${esc(w.w)}</button>`).join('')}</div><div class="col">${L.mOrder.map(df=>{const ow=d.words.find(w=>w.def===df);return `<button class="opt ${L.match.done[ow.w]?'gone':''}" data-md="${esc(ow.w)}">${esc(df)}</button>`}).join('')}</div></div><div id="mfb"></div>`;
+    foot=`<button class="btn wide" data-lnext="1" ${Object.keys(L.match.done).length<5?'disabled':''}>Continue</button>`;
+  }else if(L.step===4){
+    const id=d.idiom;
+    body=`<p class="muted">Step 5 of 5 · today's idiom</p>${id?`<div class="card" style="margin-top:10px"><div class="word" style="font-size:32px">${esc(id.phrase)}</div><p style="font-size:20px;font-weight:800">${esc(id.meaning)}</p><p class="muted">“${esc(id.example)}”</p></div>`:'<p>No idiom today.</p>'}`;
+    foot=`<button class="btn wide" data-lnext="1">Finish lesson</button>`;
+  }else{
+    const n=Object.values(L.marked).filter(Boolean).length;
+    body=`<div class="end"><div class="big">+${L.xp} XP</div><h1 style="margin-top:12px">Lesson complete</h1><p class="muted">${n} word${n===1?'':'s'} added to practice. They come back today, then after 1, 2, 4, 7 days and more as you get them right.</p></div>`;
+    const nl=nextLesson();
+    foot=`<button class="btn ghost grow" data-lclose="1">Back to path</button>${nl?`<button class="btn grow" data-lesson="${nl.k}">Next lesson</button>`:''}`;
+  }
+  lay.innerHTML=`<div class="overlay" style="--c:var(--pri)"><div class="ohead"><button class="back" data-lclose="1" aria-label="Close lesson">×</button><div class="prog"><i style="width:${Math.round(Math.min(prog,1)*100)}%"></i></div><span class="muted small">${STEPS[L.step]}</span></div><div class="obody">${body}</div><div class="ofoot"><div class="in">${foot}</div></div></div>`;
+}
+function finishLesson(){
+  const d=L.d,t=TODAY();
+  d.words.forEach(w=>{if(L.marked[w.w]&&!S.vocab.cards[w.w])S.vocab.cards[w.w]={b:0,due:t,ok:0,bad:0,added:t}});
+  S.vocab.done[d.k]=ymd();L.xp+=10;save('vocab',S.vocab);act(L.xp);
+}
+
+/* ---------- practice session (vocab) ---------- */
+let P=null;
+function startPractice(mode){
+  const cards=S.vocab.cards;let q;
+  if(mode==='weak')q=Object.keys(cards).sort((a,b)=>((cards[a].b||0)-(cards[a].bad||0))-((cards[b].b||0)-(cards[b].bad||0))).slice(0,10);
+  else q=shuffle(dueList(cards)).slice(0,20);
+  if(!q.length){toast('Nothing due. Finish a lesson first.');return}
+  P={q,i:0,n:q.length,right:0,xp:0,cur:null};nextCard();
+}
+function buildQ(w){const d=W[w];
+  const same=V.flatMap(x=>x.words).filter(x=>x.w!==w&&x.def!==d.def);
+  const pos=same.filter(x=>x.pos===d.pos);const ds=pick(pos.length>=3?pos:same,3).map(x=>x.def);
+  const own=bookSent(w);const others=pick(V.filter(x=>x.k!==d.k).flatMap(x=>x.sentences),2).map(s=>s.s);
+  const sents=own?shuffle([own.s,...others]):null;
+  return {w,defs:shuffle([d.def,...ds]),sents,ans:{},checked:false}}
+function nextCard(){if(P.i>=P.q.length){P.cur=null;act(P.xp);save('vocab',S.vocab);renderP();return}P.cur=buildQ(P.q[P.i]);renderP()}
+function renderP(){
+  const lay=$('#layer');let body,foot;
+  if(!P.cur){body=`<div class="end"><div class="big">${P.right}/${P.n}</div><h1 style="margin-top:12px">Practice done</h1><p class="muted">+${P.xp} XP. Words you missed will come back sooner.</p></div>`;foot=`<button class="btn wide" data-pclose="1">Done</button>`}
+  else{const c=P.cur,d=W[c.w],own=bookSent(c.w);
+    const cls=(k,v,right)=>c.checked?(v===right?'right':c.ans[k]===v?'wrong':''):c.ans[k]===v?'sel':'';
+    body=`<p class="muted">Card ${P.i+1} of ${P.q.length}</p><div class="word">${esc(c.w)}</div><div class="pron">${esc(d.pron)}</div>
+    <div class="q"><h3>1. What does it mean?</h3><div class="opts">${c.defs.map((x,i)=>`<button class="opt ${cls('m',x,d.def)}" data-pa="m" data-v="${i}" ${c.checked?'disabled':''}>${esc(x)}</button>`).join('')}</div></div>
+    <div class="q"><h3>2. Part of speech</h3><div class="opts two">${['noun','verb','adjective','adverb'].map(x=>`<button class="opt ${cls('p',x,d.pos)}" data-pa="p" data-v="${x}" ${c.checked?'disabled':''}>${x}</button>`).join('')}</div></div>
+    ${c.sents?`<div class="q"><h3>3. Which sentence does it belong in?</h3><div class="opts">${c.sents.map((x,i)=>`<button class="opt ${cls('s',x,own.s)}" data-pa="s" data-v="${i}" ${c.checked?'disabled':''}>${esc(x)}</button>`).join('')}</div></div>`:''}
+    ${c.checked?`<div class="card" style="margin-top:16px"><b>${esc(c.w)}</b> <span class="chip ${d.pos}">${d.pos}</span> ${esc(d.def)}${own?`<p class="muted" style="margin:8px 0 0">“${esc(own.s.replace('____',own.a))}”</p>`:''}
+      <label for="mys">Try it in your own sentence (optional)</label><textarea id="mys" placeholder="Write a sentence using “${esc(c.w)}”…">${esc(c.mine||'')}</textarea></div>`:''}`;
+    const all=c.ans.m!=null&&c.ans.p!=null&&(!c.sents||c.ans.s!=null);
+    foot=c.checked?`<div class="fb ${c.ok?'ok':'bad'} grow">${c.ok?'All three right. It moves out to '+INT[S.vocab.cards[c.w].b]+' day'+(INT[S.vocab.cards[c.w].b]===1?'':'s')+'.':'Not quite. This word will come back in a few cards.'}</div><button class="btn ${c.ok?'ok':'bad'}" data-pnext="1">Continue</button>`:`<button class="btn wide" data-pcheck="1" ${all?'':'disabled'}>Check</button>`}
+  lay.innerHTML=`<div class="overlay"><div class="ohead"><button class="back" data-pclose="1" aria-label="Close practice">×</button><div class="prog"><i style="width:${Math.round(P.i/Math.max(P.q.length,1)*100)}%"></i></div><span class="muted small">${P.right} right</span></div><div class="obody">${body}</div><div class="ofoot"><div class="in">${foot}</div></div></div>`;
+}
+
+/* ---------- exams ---------- */
+let X=null;
+function vocabExam(scope,n){
+  let pool;const cards=S.vocab.cards;let label='All learned words';
+  if(scope==='all')pool=Object.keys(cards);
+  else if(scope==='course'){pool=V.filter(d=>S.vocab.done[d.k]).flatMap(d=>d.words.map(w=>w.w));label='Course so far'}
+  else{const wk=+scope.slice(1);pool=V.filter(d=>d.week===wk).flatMap(d=>d.words.map(w=>w.w));label='Week '+wk}
+  if(pool.length<4){toast('Learn at least 4 words first');return}
+  const all=V.flatMap(d=>d.words);const qs=[];
+  const idioms=(scope[0]==='w'?V.filter(d=>d.week===+scope.slice(1)):V.filter(d=>S.vocab.done[d.k])).map(d=>d.idiom).filter(Boolean);
+  const order=shuffle(pool);for(let i=0;i<n;i++){const w=order[i%order.length],d=W[w];
+    const ty=pick(['def','word','sent','pos','def','word','sent'].concat(idioms.length?['idiom']:[]),1)[0];
+    const oth=pick(all.filter(x=>x.w!==w),3);
+    if(ty==='word')qs.push({t:`Which word means “${d.def}”?`,o:shuffle([w,...oth.map(x=>x.w)]),a:w,w});
+    else if(ty==='sent'&&bookSent(w)){const s=bookSent(w);const o=shuffle([w,...pick(pool.filter(x=>x!==w),3).concat(oth.map(x=>x.w)).slice(0,3)]);qs.push({t:s.s,o,a:w,w,sent:1})}
+    else if(ty==='pos')qs.push({t:`“${w}” is a…`,o:['noun','verb','adjective','adverb'],a:d.pos,w});
+    else if(ty==='idiom'){const id=pick(idioms,1)[0];const oi=pick(V.map(x=>x.idiom).filter(x=>x&&x!==id),3);qs.push({t:`“${id.phrase}” means…`,o:shuffle([id.meaning,...oi.map(x=>x.meaning)]),a:id.meaning})}
+    else qs.push({t:`What does “${w}” mean?`,o:shuffle([d.def,...oth.map(x=>x.def)]),a:d.def,w})}
+  X={kind:'vocab',label,qs,i:0,score:0,wrong:[],t0:Date.now(),ans:null};renderX();
+}
+async function aiExam(s){const D=await aiData(s.id);const terms=Object.keys(D.cards);if(terms.length<4){toast('Learn at least 4 terms first');return}
+  const qs=shuffle(terms).slice(0,15).map(t=>{const m=D.cards[t].m;const oth=pick(terms.filter(x=>x!==t),3);return Math.random()<.5?{t:`What does “${t}” mean?`,o:shuffle([m,...oth.map(x=>D.cards[x].m)]),a:m,w:t}:{t:`Which term matches: “${m}”?`,o:shuffle([t,...oth]),a:t,w:t}});
+  X={kind:s.id,label:s.name,qs,i:0,score:0,wrong:[],t0:Date.now(),ans:null};renderX()}
+let xTimer;
+function renderX(){
+  clearInterval(xTimer);const lay=$('#layer');let body,foot;
+  if(X.i>=X.qs.length){const t=Math.round((Date.now()-X.t0)/1000);
+    if(!X.saved){X.saved=1;(S.meta.exams=S.meta.exams||[]).push({s:X.kind==='vocab'?'vocab':X.kind,score:X.score,n:X.qs.length,d:ymd(),t,label:X.label});S.meta.exams=S.meta.exams.slice(-40);
+      if(X.kind==='vocab'){X.wrong.forEach(w=>{const c=S.vocab.cards[w]||(S.vocab.cards[w]={b:0,ok:0,bad:0,added:TODAY()});grade(c,false)});save('vocab',S.vocab)}
+      else{const D=S.ai[X.kind];X.wrong.forEach(w=>{if(D.cards[w])grade(D.cards[w],false)});aiSave(X.kind)}
+      act(X.score*3)}
+    body=`<div class="end"><div class="big">${X.score}/${X.qs.length}</div><h1 style="margin-top:12px">${X.score/X.qs.length>=.8?'Excellent work':'Exam finished'}</h1><p class="muted">${Math.floor(t/60)}m ${t%60}s · ${X.wrong.length?'Missed: '+esc([...new Set(X.wrong)].join(', '))+'. They are back in practice.':'Nothing missed.'}</p></div>`;
+    foot=`<button class="btn wide" data-xclose="1">Done</button>`}
+  else{const q=X.qs[X.i],a=X.ans;
+    body=`<p class="muted">Question ${X.i+1} of ${X.qs.length}</p><h2 style="font-size:24px;margin:8px 0 6px">${q.sent?esc(q.t).replace('____','<b>_____</b>'):esc(q.t)}</h2><div class="opts ${q.o.length===4&&q.o.every(o=>o.length<18)?'two':''}">${q.o.map((o,i)=>`<button class="opt ${a!=null?(o===q.a?'right':i===a?'wrong':''):''}" data-xa="${i}" ${a!=null?'disabled':''}>${esc(o)}</button>`).join('')}</div>`;
+    foot=a!=null?`<div class="fb ${q.o[a]===q.a?'ok':'bad'} grow">${q.o[a]===q.a?'Correct':'Answer: '+esc(q.a)}</div><button class="btn" data-xnext="1">Next</button>`:`<span class="timer grow" id="xt"></span><span class="muted small">Tap an answer</span>`}
+  lay.innerHTML=`<div class="overlay"><div class="ohead"><button class="back" data-xclose="1" aria-label="Close exam">×</button><div class="prog"><i style="width:${Math.round(X.i/X.qs.length*100)}%"></i></div><span class="muted small">${X.score} right</span></div><div class="obody">${body}</div><div class="ofoot"><div class="in">${foot}</div></div></div>`;
+  const tick=()=>{const el=$('#xt');if(!el)return clearInterval(xTimer);const s=Math.round((Date.now()-X.t0)/1000);el.textContent='⏱ '+Math.floor(s/60)+':'+pad(s%60)};tick();xTimer=setInterval(tick,1000);
+}
+
+/* ---------- AI subject tabs ---------- */
+function topicFor(s,D){const plan=s.plan||[];const used=new Set(D.index.map(x=>x.topic));const left=plan.filter(p=>!used.has(p));return left.length?left[0]:(plan.length?plan[D.index.length%plan.length]:'')}
+async function aiTab(s){
+  const D=S.ai[s.id],t=view.tab;
+  if(t==='learn'){
+    const today=ymd();const todays=D.index.filter(x=>x.date===today);const cur=view.lk||(todays.length?todays[todays.length-1].key:null);
+    const Lx=cur?await getLesson(s.id,cur):null;
+    const panel=s.ibkr?wlPanel(s,D):'';
+    if(!Lx){const tp=topicFor(s,D);
+      return panel+`<div class="card"><h2>${todays.length?'Another lesson':"Today's lesson"}</h2><p class="muted">${tp?'Suggested topic: <b>'+esc(tp)+'</b>.':'Claude will pick a topic that fits this subject.'} Claude writes a short lesson with key terms, an example and questions to discuss.</p>
+      <label for="ctopic">Or choose your own topic</label><input type="text" id="ctopic" placeholder="${esc(tp||'Any topic')}">
+      <div style="margin-top:14px"><button class="btn wide" data-gen="${esc(s.id)}" id="genb">Create today's lesson</button></div><p class="note" id="gerr"></p></div>
+      ${D.index.length?`<h3 style="margin-top:22px">Earlier lessons</h3>${lessonList(s,D)}`:''}`}
+    const l=Lx.lesson;
+    return panel+`<article class="lesson"><p class="muted">${esc(l.category||s.name)} · ${esc(Lx.date)}</p><h1>${esc(l.title)}</h1>${l.hook?`<p style="font-size:19px;font-weight:800">${esc(l.hook)}</p>`:''}
+    ${(l.explanation||[]).map(p=>`<p>${esc(p)}</p>`).join('')}
+    ${l.example?`<div class="box"><b>Example</b><p>${esc(l.example)}</p></div>`:''}
+    ${l.lens?`<div class="box"><b>Why it matters</b><p>${esc(l.lens)}</p></div>`:''}
+    ${l.action?`<div class="box"><b>Try this</b><p>${esc(l.action)}</p></div>`:''}
+    ${(l.companies||[]).length?`<h3 style="margin-top:20px">Applied to your watchlist</h3><div class="terms">${l.companies.map(x=>`<div><b>${esc(x.ticker)}</b> · ${esc(x.note)}</div>`).join('')}</div>`:''}
+    ${(l.terms||[]).length?`<h3 style="margin-top:20px">Key terms (added to Practice)</h3><div class="terms">${l.terms.map(x=>`<div><b>${esc(x.term)}</b> · ${esc(x.meaning)}</div>`).join('')}</div>`:''}
+    </article><h2 style="margin-top:26px">Discuss it</h2><p class="muted small">Tap a question or type your own. Claude answers in the context of this lesson.</p>
+    <div class="chat" id="chat">${(Lx.chat||[]).map(m=>`<div class="msg ${m.role==='user'?'u':'a'}">${esc(m.content)}</div>`).join('')}</div>
+    <div class="sugg" id="sugg">${(Lx.sugg||l.questions||[]).slice(0,5).map(q=>`<button data-ask="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+    <form id="askf" class="row2" style="margin-top:12px"><input type="text" id="askin" placeholder="Ask or share your view…" style="flex:1 1 220px" aria-label="Your message"><button class="btn" type="submit">Send</button></form>
+    <div class="row2" style="margin-top:22px">${Lx.date===ymd()?`<button class="btn ghost sm" data-newl="1">Another lesson today</button>`:''}${view.lk?`<button class="btn ghost sm" data-lk="">Back to today</button>`:''}</div>
+    ${D.index.length>1?`<h3 style="margin-top:22px">Earlier lessons</h3>${lessonList(s,D)}`:''}`;
+  }
+  const cards=D.cards,terms=Object.keys(cards),due=dueList(cards);
+  if(t==='practice')return `<h2>Practice</h2><p class="muted">Key terms from your lessons, on the same spaced schedule as your vocabulary.</p><div class="stats"><div class="stat"><b>${due.length}</b><span>due now</span></div><div class="stat"><b>${terms.length}</b><span>terms</span></div><div class="stat"><b>${terms.filter(x=>cards[x].b>=5).length}</b><span>mastered</span></div></div>
+    ${terms.length?`<button class="btn wide" data-aip="${esc(s.id)}">${due.length?'Practise '+Math.min(due.length,20)+' due':'Practise 10 terms anyway'}</button>`:`<div class="card"><p class="muted">Create a lesson in Learn. Its key terms appear here.</p></div>`}`;
+  if(t==='exam')return `<h2>Exam</h2><p class="muted">Up to 15 questions on your terms, both directions. Missed terms go back into practice.</p>${terms.length>=4?`<button class="btn wide" data-aix="${esc(s.id)}">Start exam</button>`:`<div class="card"><p class="muted">You need at least 4 terms. You have ${terms.length}.</p></div>`}`;
+  return `<h2>Learned so far</h2><div class="stats"><div class="stat"><b>${D.index.length}</b><span>lessons</span></div><div class="stat"><b>${terms.length}</b><span>terms</span></div><div class="stat"><b>${due.length}</b><span>due</span></div></div>
+   ${D.index.length?lessonList(s,D):'<p class="muted">Nothing yet.</p>'}
+   ${terms.length?`<h3 style="margin-top:22px">Terms</h3><div class="list">${terms.sort().map(x=>`<div class="li" style="cursor:default"><div class="r1"><b>${esc(x)}</b><span class="dots">${INT.slice(1).map((_,i)=>`<i class="${i<(cards[x].b||0)?'on':''}"></i>`).join('')}</span></div><div class="muted">${esc(cards[x].m)}</div></div>`).join('')}</div>`:''}`;
+}
+function lessonList(s,D){return `<div class="list">${D.index.slice().reverse().map(x=>`<button class="li" data-lk="${esc(x.key)}"><div class="r1"><b>${esc(x.title)}</b><span class="muted small">${esc(x.date)}</span></div></button>`).join('')}</div>`}
+async function genLesson(s,topic){
+  const D=await aiData(s.id);const prev=D.index.slice(-25).map(x=>x.title).join('; ');
+  const prompt=`You are ${s.coach||'an expert teacher'}. ${s.brief}
+Write one bite-size lesson for today${topic?` on: ${topic}`:' on a topic you choose that fits the subject'}. Level: ${s.level||'experienced professional'}. Avoid repeating these earlier lessons: ${prev||'none'}.
+${s.example||'Include one concrete worked example.'}
+Return ONLY a JSON object, plain text values without markdown:
+{"title":"short title","category":"theme in 1-3 words","hook":"one-sentence takeaway","explanation":["paragraph","paragraph","paragraph"],"example":"worked example, 60-110 words","lens":"why this matters for the learner, 2-3 sentences","action":"one concrete thing to try this week","terms":[{"term":"term","meaning":"meaning under 16 words"}],"questions":["5 short discussion questions the learner could ask or answer"]}
+Use 3 to 5 terms. Keep paragraphs under 80 words.${s.ibkr&&D.wl&&D.wl.items.length?`
+The learner's IBKR watchlist with live data (price, day change, 52-week range, price a year ago):
+${wlText(D)}
+Also add "companies":[{"ticker":"TICKER","note":"2 sentences applying today's term to this company, using the figures above where relevant"}] with one entry for every ticker above. Label anything beyond the given figures as approximate.`:''}`;
+  const txt=await askAI(prompt,{modelTier:'default'});const l=parseJSON(txt);
+  l.terms=(l.terms||[]).filter(x=>x&&x.term&&x.meaning).slice(0,6);l.questions=(l.questions||[]).filter(x=>typeof x==='string').slice(0,6);
+  l.companies=(Array.isArray(l.companies)?l.companies:[]).filter(x=>x&&x.ticker&&x.note).map(x=>({ticker:String(x.ticker),note:String(x.note)})).slice(0,12);
+  l.explanation=(Array.isArray(l.explanation)?l.explanation:[String(l.explanation||'')]).map(String);
+  const date=ymd();const n=D.index.filter(x=>x.date===date).length;const key=date+(n?'-'+n:'');
+  putLesson(s.id,key,{lesson:l,date,topic:topic||'',chat:[]});
+  D.index.push({key,date,title:String(l.title||'Lesson'),topic:topic||''});
+  l.terms.forEach(x=>{const k=String(x.term).trim();if(!D.cards[k])D.cards[k]={m:String(x.meaning),b:0,due:TODAY(),ok:0,bad:0,src:key}});
+  aiSave(s.id);S.meta.lessonsDone[s.id]=date;act(15);return key;
+}
+async function sendChat(s,text){
+  const D=S.ai[s.id];const today=D.index.filter(x=>x.date===ymd());const key=view.lk||(today.length?today[today.length-1].key:null);if(!key)return;
+  const Lx=await getLesson(s.id,key);Lx.chat=Lx.chat||[];Lx.chat.push({role:'user',content:text});
+  const chat=$('#chat');const u=document.createElement('div');u.className='msg u';u.textContent=text;chat.appendChild(u);
+  const a=document.createElement('div');a.className='msg a';a.innerHTML='<span class="spin"></span>';chat.appendChild(a);a.scrollIntoView({block:'end',behavior:'smooth'});
+  $('#sugg').innerHTML='';
+  const ctx=`You are ${s.coach||'an expert teacher'} discussing today's lesson with the learner. ${s.brief}
+Lesson: ${JSON.stringify(Lx.lesson)}
+Reply conversationally in under 150 words, plain text, no markdown headings. Challenge their thinking, use concrete examples, and ask one question back when useful. End with one final line exactly in this form:
+SUGGEST: short follow-up 1 | short follow-up 2 | short follow-up 3`;
+  const msgs=[{role:'user',content:ctx},{role:'assistant',content:'Understood. I am ready to discuss the lesson.'}].concat(Lx.chat.slice(-12));
+  try{const txt=await askAI(msgs,{cache:false,onText:({text})=>{a.textContent=text.split('SUGGEST:')[0].trim()||'…'}});
+    const [body,sg]=txt.split('SUGGEST:');a.textContent=body.trim();Lx.chat.push({role:'assistant',content:body.trim()});
+    Lx.sugg=(sg||'').split('|').map(x=>x.trim()).filter(Boolean).slice(0,3);
+    $('#sugg').innerHTML=Lx.sugg.map(q=>`<button data-ask="${esc(q)}">${esc(q)}</button>`).join('');
+    putLesson(s.id,key,Lx);act(5)}
+  catch(e){a.textContent=aiErr(e);Lx.chat.pop()}
+}
+/* AI practice */
+let A=null;
+async function aiPractice(s){const D=await aiData(s.id);let q=shuffle(dueList(D.cards)).slice(0,20);if(!q.length)q=pick(Object.keys(D.cards),10);A={s,D,q,i:0,right:0,ans:null};renderA()}
+function renderA(){const lay=$('#layer');let body,foot;const {D}=A;
+  if(A.i>=A.q.length){body=`<div class="end"><div class="big">${A.right}/${A.q.length}</div><h1 style="margin-top:12px">Practice done</h1></div>`;foot=`<button class="btn wide" data-aclose="1">Done</button>`}
+  else{const t=A.q[A.i],c=D.cards[t],terms=Object.keys(D.cards);
+    if(!A.o)A.o=terms.length>=4?shuffle([c.m,...pick(terms.filter(x=>x!==t),3).map(x=>D.cards[x].m)]):null;
+    body=`<p class="muted">Term ${A.i+1} of ${A.q.length}</p><div class="word" style="font-size:34px">${esc(t)}</div>`+(A.o?`<div class="opts">${A.o.map((o,i)=>`<button class="opt ${A.ans!=null?(o===c.m?'right':i===A.ans?'wrong':''):''}" data-aa="${i}" ${A.ans!=null?'disabled':''}>${esc(o)}</button>`).join('')}</div>`:(A.ans!=null?`<div class="card" style="margin-top:12px">${esc(c.m)}</div>`:''));
+    foot=A.ans!=null?`<div class="fb ${A.okk?'ok':'bad'} grow">${A.okk?'Correct':'It comes back sooner'}</div><button class="btn" data-anext="1">Next</button>`:A.o?`<span class="muted">Pick the meaning</span>`:`<button class="btn ghost grow" data-aself="0">I didn't know</button><button class="btn ok grow" data-aself="1">I knew it</button>`}
+  lay.innerHTML=`<div class="overlay"><div class="ohead"><button class="back" data-aclose="1" aria-label="Close">×</button><div class="prog"><i style="width:${Math.round(A.i/Math.max(A.q.length,1)*100)}%"></i></div></div><div class="obody">${body}</div><div class="ofoot"><div class="in">${foot}</div></div></div>`}
+function aGrade(ok){const t=A.q[A.i];A.okk=ok;grade(A.D.cards[t],ok);if(ok)A.right++;else if(A.q.filter(x=>x===t).length<2)A.q.splice(Math.min(A.i+3,A.q.length),0,t);aiSave(A.s.id)}
+
+/* ---------- subject builder ---------- */
+let B=null;
+function openBuilder(){B={ci:3};renderB()}
+function renderB(){$('#layer').innerHTML=`<div class="modal"><form class="card" id="bform"><h2>Add a subject</h2><p class="muted">Name what you want to learn. Claude drafts a 20-lesson plan, then writes one lesson a day with key terms, practice and an exam.</p>
+<label for="bn">Subject name</label><input type="text" id="bn" required placeholder="e.g. Corporate finance for consultants" maxlength="60">
+<label for="bb">What do you want from it?</label><textarea id="bb" placeholder="Goal, your current level, the angle you care about…"></textarea>
+<label for="bl">Level</label><select id="bl"><option>beginner</option><option>intermediate</option><option selected>experienced professional</option></select>
+<label>Colour</label><div class="swatches">${COLORS.map((c,i)=>`<button type="button" aria-label="Colour ${i+1}" class="${B.ci===i?'on':''}" style="background:${c[0]}" data-sw="${i}"></button>`).join('')}</div>
+<p class="note" id="berr"></p><div class="row2" style="margin-top:14px"><button type="button" class="btn ghost" data-bclose="1">Cancel</button><button class="btn" type="submit" id="bgo">Create subject</button></div></form></div>`}
+async function createSubject(){
+  const name=$('#bn').value.trim(),brief=$('#bb').value.trim(),level=$('#bl').value;if(!name)return;
+  const b=$('#bgo');b.disabled=true;b.innerHTML='<span class="spin"></span> Planning…';
+  const sub={id:'s'+Date.now().toString(36),kind:'ai',name,sub:level,brief:`The learner wants to learn: ${name}. ${brief}`,level,ci:B.ci,icon:'star',coach:'an expert teacher in '+name,plan:[]};
+  try{const t=await askAI(`Plan a course of 20 bite-size daily lessons for: ${name}. Learner notes: ${brief||'none'}. Level: ${level}. Return ONLY JSON: {"tagline":"under 8 words","plan":["lesson topic", ...20 items]}`,{modelTier:'quick'});const j=parseJSON(t);sub.plan=(j.plan||[]).map(String).slice(0,30);if(j.tagline)sub.sub=String(j.tagline)}
+  catch(e){$('#berr').textContent=aiErr(e)+' The subject is created without a plan; Claude picks each topic.'}
+  S.subs.list.push(sub);save('subjects',S.subs);$('#layer').innerHTML='';go({s:'sub',id:sub.id,tab:'learn'});
+}
+
+/* ---------- main render ---------- */
+let rid=0;
+async function render(){const my=++rid;const html=view.s==='home'?home():await subject();if(my!==rid)return;$('#app').innerHTML=html}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('button,[data-row]');if(!t)return;const ds=t.dataset;
+  if(ds.go){if(ds.go==='home')go({s:'home'});else go({s:'sub',id:ds.go,tab:'learn',lk:null})}
+  else if(ds.tab){view.tab=ds.tab;view.lk=null;render()}
+  else if(ds.start){if(ds.start==='lesson'){const nl=nextLesson();nl&&startLesson(nl.k)}else startPractice(ds.start)}
+  else if(ds.build)openBuilder();
+  else if(ds.wk){wkOpen=wkOpen===+ds.wk?0:+ds.wk;render()}
+  else if(ds.lesson)startLesson(ds.lesson);
+  else if(ds.wexam)vocabExam('w'+ds.wexam,20);
+  else if(ds.vexam)vocabExam($('#escope').value,+$('#elen').value);
+  else if(ds.lf){lFilter=ds.lf;render()}
+  else if(ds.row!=null&&!e.target.closest('button[data-due],button[data-forget]')){openRow=openRow===ds.row?null:ds.row;render()}
+  else if(ds.due){S.vocab.cards[ds.due].due=TODAY();save('vocab',S.vocab);render();toast('Added to today’s practice')}
+  else if(ds.forget){delete S.vocab.cards[ds.forget];save('vocab',S.vocab);openRow=null;render()}
+  // lesson
+  else if(ds.lclose){$('#layer').innerHTML='';L=null;render()}
+  else if(ds.peek!=null){const w=L.d.words[+ds.peek];$('#peek').innerHTML=`<div class="card" style="margin-top:10px"><b style="font-size:20px">${esc(w.w)}</b> <span class="chip ${w.pos}">${w.pos}</span><div>${esc(w.def)}</div></div>`}
+  else if(ds.lnext){if(L.step===4){finishLesson()}L.step++;L.i=0;renderL();$('.overlay').scrollTo(0,0)}
+  else if(ds.lmark){L.marked[L.d.words[L.i].w]=ds.lmark==='1';if(ds.lmark==='1')L.xp+=2;L.i++;if(L.i>=5){L.step=2;L.i=0}renderL()}
+  else if(ds.sent!=null){const s=L.d.sentences[+ds.sent];L.sent[ds.sent]=ds.w;if(ds.w===s.w)L.xp+=2;renderL()}
+  else if(ds.mw){L.match.sel=ds.mw;renderL()}
+  else if(ds.md){if(!L.match.sel)return;if(L.match.sel===ds.md){L.match.done[ds.md]=1;L.xp+=2;L.match.sel=null;renderL()}else{L.match.sel=null;renderL();$('#mfb').innerHTML='<div class="fb bad" style="margin-top:12px">Not that one. Try again.</div>'}}
+  // practice
+  else if(ds.pclose){$('#layer').innerHTML='';P=null;render()}
+  else if(ds.pa){const c=P.cur;if(c.checked)return;c.ans[ds.pa]=ds.pa==='m'?c.defs[+ds.v]:ds.pa==='s'?c.sents[+ds.v]:ds.v;renderP()}
+  else if(ds.pcheck){const c=P.cur,d=W[c.w];c.checked=true;c.ok=c.ans.m===d.def&&c.ans.p===d.pos&&(!c.sents||c.ans.s===bookSent(c.w).s);
+    grade(S.vocab.cards[c.w],c.ok);if(c.ok){P.right++;P.xp+=5}else if(P.q.filter(x=>x===c.w).length<2)P.q.splice(Math.min(P.i+4,P.q.length),0,c.w);save('vocab',S.vocab);renderP()}
+  else if(ds.pnext){P.i++;nextCard();$('.overlay').scrollTo(0,0)}
+  else if(ds.backup){const code=JSON.stringify({meta:S.meta,vocab:S.vocab});$('#bkbox').innerHTML=`<textarea id="bkt" readonly style="margin-top:10px">${esc(code)}</textarea>`;try{await navigator.clipboard.writeText(code);$('#bkmsg').textContent='Copied. Paste it into Notes to keep it safe.'}catch(err){$('#bkt').select();$('#bkmsg').textContent='Select all and copy the text below.'}}
+  else if(ds.restore){$('#bkbox').innerHTML=`<textarea id="rst" placeholder="Paste your backup here" style="margin-top:10px"></textarea><button class="btn sm" style="margin-top:8px" data-dorestore="1">Restore now</button>`}
+  else if(ds.dorestore){try{const j=JSON.parse($('#rst').value);if(!j.vocab||!j.meta)throw 0;S.meta=Object.assign(defMeta(),j.meta);S.vocab=Object.assign(defVocab(),j.vocab);save('meta',S.meta);save('vocab',S.vocab);render();toast('Progress restored')}catch(err){toast('That backup could not be read')}}
+  else if(ds.check){const c=P.cur,txt=$('#mys').value.trim();c.mine=txt;if(!txt)return;const fb=$('#aifb');fb.innerHTML='<span class="spin"></span>';
+    try{const r=await askAI(`An English learner wrote this sentence using the word "${c.w}" (${W[c.w].pos}: ${W[c.w].def}): "${txt}". In under 50 words, plain text: say if the word is used correctly, fix grammar if needed, and give one better example.`,{modelTier:'quick'});fb.textContent=r}catch(err){fb.textContent=aiErr(err)}}
+  // exam
+  else if(ds.xclose){clearInterval(xTimer);$('#layer').innerHTML='';X=null;render()}
+  else if(ds.xa!=null){X.ans=+ds.xa;const q=X.qs[X.i];if(q.o[X.ans]===q.a)X.score++;else if(q.w)X.wrong.push(q.w);renderX()}
+  else if(ds.xnext){X.i++;X.ans=null;renderX()}
+  // ai subjects
+  else if(ds.gen){const s=subById(ds.gen),b=t;const tp=$('#ctopic').value.trim()||topicFor(s,await aiData(s.id));b.disabled=true;b.innerHTML='<span class="spin"></span> Claude is writing your lesson…';
+    try{const key=await genLesson(s,tp);view.lk=null;render()}catch(err){b.disabled=false;b.textContent='Try again';$('#gerr').textContent=aiErr(err)}}
+  else if(ds.newl){view.lk='__new__';const s=subById(view.id);const D=S.ai[s.id];const tp=topicFor(s,D);$('#app').querySelector('.sec').innerHTML=`<div class="card"><h2>Another lesson</h2><label for="ctopic">Topic</label><input type="text" id="ctopic" placeholder="${esc(tp)}"><div style="margin-top:14px"><button class="btn wide" data-gen="${esc(s.id)}">Create lesson</button></div><p class="note" id="gerr"></p></div>`}
+  else if(ds.lk!=null){view.lk=ds.lk||null;view.tab='learn';await render();scrollTo(0,0)}
+  else if(ds.ib){const s=subById(view.id),D=S.ai[s.id];t.disabled=true;t.innerHTML='<span class="spin"></span> Reading IBKR…';
+    try{if(D.wl&&D.wl.items.length)await ibPrices(D);else await ibLoad(D);aiSave(s.id);render()}catch(err){t.disabled=false;t.textContent='Try again';$('#iberr').textContent=ibErr(err)}}
+  else if(ds.bd){const s=subById(view.id),D=S.ai[s.id],tk=ds.bd,box=document.getElementById('bd-'+tk);t.disabled=true;box.innerHTML='<p class="muted"><span class="spin"></span> Claude is breaking down '+esc(tk)+'…</p>';
+    const q=(D.wl.snap||{})[tk]||{};const terms=Object.keys(D.cards).slice(-25).join(', ');
+    try{const txt=await askAI(`You are ${s.coach}. Give a learner a short breakdown of ${tk}. Live IBKR data: last ${f2(q.p)}, day change ${q.ch==null?'n/a':q.ch+'%'}, 52-week low ${f2(q.l)}, 52-week high ${f2(q.h)}, price a year ago ${f2(q.o)}.
+Use these four plain-text parts with short labels: What the company does; Where the price sits (use the 52-week figures); Applying the terms you have learned (3 short points using some of: ${terms||'market cap, P/E, EPS, moving averages'}); What to watch next. Under 170 words, no markdown symbols. Label any figure beyond the data given as approximate. Education only, not advice.`,{modelTier:'default',cache:false});
+      (D.bd=D.bd||{})[tk]={text:txt.trim(),date:ymd()};aiSave(s.id);act(5);render()}catch(err){t.disabled=false;box.innerHTML='<p class="note">'+esc(aiErr(err))+'</p>'}}
+  else if(ds.ask){const s=subById(view.id);sendChat(s,ds.ask)}
+  else if(ds.aip)aiPractice(subById(ds.aip));
+  else if(ds.aix)aiExam(subById(ds.aix));
+  else if(ds.aclose){$('#layer').innerHTML='';A=null;act(0);render()}
+  else if(ds.aa!=null){A.ans=+ds.aa;aGrade(A.o[A.ans]===A.D.cards[A.q[A.i]].m);if(A.okk)act(3);renderA()}
+  else if(ds.aself!=null){A.ans=1;aGrade(ds.aself==='1');if(A.okk)act(3);renderA()}
+  else if(ds.anext){A.i++;A.ans=null;A.o=null;renderA()}
+  else if(ds.delsub){const s=subById(ds.delsub);if(t.dataset.sure){S.subs.list=S.subs.list.filter(x=>x.id!==s.id);save('subjects',S.subs);go({s:'home'})}else{t.dataset.sure=1;t.textContent='Tap again to remove'}}
+  // builder
+  else if(ds.sw!=null){B.ci=+ds.sw;document.querySelectorAll('[data-sw]').forEach(x=>x.classList.toggle('on',x.dataset.sw===ds.sw))}
+  else if(ds.bclose){$('#layer').innerHTML=''}
+});
+document.addEventListener('keydown',e=>{const r=e.target.closest&&e.target.closest('[data-row]');if(r&&(e.key==='Enter'||e.key===' ')&&e.target===r){e.preventDefault();r.click()}});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='askf'){const i=$('#askin'),v=i.value.trim();if(v){i.value='';sendChat(subById(view.id),v)}}else if(e.target.id==='bform')createSubject()});
+document.addEventListener('change',async e=>{if(e.target.id==='wlsel'){const s=subById(view.id),D=S.ai[s.id];e.target.disabled=true;try{await ibLoad(D,e.target.value);aiSave(s.id);render()}catch(err){e.target.disabled=false;$('#iberr').textContent=ibErr(err)}}if(e.target.id==='goal'){S.meta.goal=+e.target.value;save('meta',S.meta);render()}if(e.target.id==='npd'){S.meta.newPerDay=+e.target.value;save('meta',S.meta);render()}});
+let qT;document.addEventListener('input',e=>{if(e.target.id==='lq'){lQuery=e.target.value;clearTimeout(qT);qT=setTimeout(async()=>{await render();const i=$('#lq');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)}});
+
+/* ---------- boot ---------- */
+const b64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+async function decrypt(pw){const r=await fetch('vocab.enc.json');const e=await r.json();
+  const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(e.s),iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(e.iv)},key,b64(e.d));return JSON.parse(new TextDecoder().decode(pt))}
+function unlockScreen(msg){$('#app').innerHTML=`<div class="hero"><div class="wrap"><h1>Learning Path</h1><p>Enter your passphrase once to unlock the vocabulary book on this device.</p></div></div><div class="wrap sec"><form id="unl" class="card" style="max-width:520px"><label for="pw">Passphrase</label><input type="text" id="pw" autocomplete="off" autocapitalize="off" spellcheck="false"><p class="note" id="pwmsg">${esc(msg||'')}</p><button class="btn wide" type="submit">Unlock</button></form></div>`}
+document.addEventListener('submit',async e=>{if(e.target.id!=='unl')return;e.preventDefault();const pw=$('#pw').value.trim();$('#pwmsg').innerHTML='<span class="spin"></span> Unlocking…';
+  try{V=await decrypt(pw);try{localStorage.setItem('lp:book',JSON.stringify(V))}catch(err){}start()}catch(err){$('#pwmsg').textContent='That passphrase did not work. Check it and try again.'}});
+function start(){
+  V.forEach(d=>{d.k=d.week+'-'+d.day;DAYS[d.k]=d;d.words.forEach(w=>{W[w.w]=Object.assign({},w,{k:d.k,week:d.week,day:d.day})})});
+  S.meta=Object.assign(defMeta(),lsGet('meta')||{});S.vocab=Object.assign(defVocab(),lsGet('vocab')||{});S.subs={list:[]};
+  const h=location.hash.slice(1);view=subById(h)?{s:'sub',id:h,tab:'learn'}:{s:'home'};render();
+}
+function boot(){const bk=lsGet('book');if(Array.isArray(bk)&&bk.length){V=bk;start()}else unlockScreen()}
+boot();
+}
+</script>
+</body>
+</html>
