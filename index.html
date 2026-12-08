@@ -200,9 +200,14 @@ function familyBoard(){const ps=profiles().map(n=>({n,p:totalPts(metaOf(n))})).s
   return `<h3 style="margin-top:18px">Family board (this device)</h3><div class="board">${ps.map((x,i)=>`<div><span>${i===0?'🥇':i===1?'🥈':i===2?'🥉':''}</span><span>${esc(x.n)}</span><span>${x.p.toLocaleString()}</span></div>`).join('')}</div>`}
 function pickScreen(){const ps=profiles();$('#app').innerHTML=`<div class="hero"><div class="wrap"><h1>Who is learning?</h1><p>Each person has their own words, points and badges.</p></div></div><div class="wrap sec"><div class="who">${ps.map((n,i)=>{const c=COLORS[i%COLORS.length];const p=totalPts(metaOf(n));return `<button style="--c:${c[0]};--c2:${c[1]}" data-who="${esc(n)}">${esc(n)}<small>${p.toLocaleString()} points</small></button>`}).join('')}</div>
   <form id="addwho" class="row2" style="margin-top:22px;max-width:520px"><input type="text" id="newwho" placeholder="Add a name" maxlength="20" style="flex:1 1 200px" aria-label="New name"><button class="btn ghost" type="submit">Add</button></form></div>`}
+// Practice Time stars: the girls' course points also count in the quiz app (10 points = 1 star, set in the quiz Sheet).
+// Sends her running total; the quiz app adds only the stars it has not given yet, so sending again is harmless.
+const STARS_URL='https://script.google.com/macros/s/AKfycbxLoboNonUUsTJD-i5ovbCjPEEc_XKmP3qeQr7mnTubtD_mWp78ylpwn1Z8M1bpi_AmRQ/exec';
+function syncStars(){if(!/^(inaya|hurain)$/i.test(WHO||''))return;clearTimeout(syncStars.t);
+  syncStars.t=setTimeout(()=>{try{fetch(STARS_URL,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({who:WHO,total:totalPts(metaOf(WHO))})}).catch(()=>{})}catch(e){}},1500)}
 function setWho(n){WHO=n;try{localStorage.setItem('lp:who',JSON.stringify(n))}catch(e){}
   if(n==='Yasir'&&!localStorage.getItem('lp:Yasir:meta')){for(const k of ['meta','vocab']){const old=localStorage.getItem('lp:'+k);if(old)localStorage.setItem('lp:Yasir:'+k,old)}}
-  start()}
+  start();syncStars()}
 document.addEventListener('submit',e=>{if(e.target.id!=='addwho')return;e.preventDefault();const n=$('#newwho').value.trim().replace(/[^\p{L}\p{N} -]/gu,'').slice(0,20);if(!n)return;const ps=profiles();if(!ps.includes(n)){ps.push(n);lsSet('profiles',ps)}pickScreen()});
 async function load(n){
   const local=lsGet(n);let remote=null;
@@ -296,7 +301,7 @@ function act(xp){const d=ymd();const before=totalPts(),lv=level(before).i;let bo
   if(!S.meta.dates[d]){S.meta.dates[d]=1;const st=streak();if(st>1){bonus+=Math.min(st*2,20);why.push(st+'-day streak')}}
   const today0=S.meta.xp[d]||0;S.meta.xp[d]=today0+xp;
   if(today0<S.meta.goal&&S.meta.xp[d]>=S.meta.goal){bonus+=10;why.push('daily goal')}
-  S.meta.xp[d]+=bonus;save('meta',S.meta);
+  S.meta.xp[d]+=bonus;save('meta',S.meta);syncStars();
   const got=xp+bonus;if(got>0)toast('+'+got+' points'+(why.length?' ('+why.join(', ')+' bonus)':''));
   const nl=level(totalPts());if(nl.i>lv)CQ.push({pic:medal(nl.i,1),title:'Level up: '+nl.name,text:'You reached '+nl.base.toLocaleString()+' points.'});
   checkBadges()}
