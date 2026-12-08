@@ -91,6 +91,8 @@ h1{font-size:clamp(28px,5vw,40px)}h2{font-size:22px}h3{font-size:18px}
 .hl{background:light-dark(#fff1cc,#4a3a12);border-radius:6px;padding:0 3px;border:0;font:inherit;font-weight:900;cursor:pointer;color:inherit}
 .word{font-size:clamp(34px,7vw,48px);font-weight:900;line-height:1.05;margin:6px 0}
 .pron{color:var(--mut);font-size:17px}
+.say{border:0;background:var(--card2,#eef2ff);border-radius:999px;font-size:20px;width:40px;height:40px;margin-left:8px;vertical-align:middle;cursor:pointer}.say:active{transform:scale(.92)}
+
 .chip{display:inline-block;border-radius:999px;padding:3px 12px;font-weight:800;font-size:14px;background:var(--sf2)}
 .chip.noun{background:#dbe4ff;color:#2238a8}.chip.verb{background:#ffe2d6;color:#a3360f}.chip.adjective{background:#dff5e6;color:#17663f}.chip.adverb{background:#f0e1ff;color:#6528a8}
 .opts{display:grid;gap:10px;margin-top:10px}
@@ -264,7 +266,7 @@ function wlPanel(s,D){const wl=D.wl;
 /* ---------- state ---------- */
 let V=[],W={},DAYS={};               // vocab data
 const S={meta:null,vocab:null,subs:null,ai:{}};
-const defMeta=()=>({dates:{},xp:{},goal:50,newPerDay:2,exams:[],lessonsDone:{}});
+const defMeta=()=>({dates:{},xp:{},goal:30,newPerDay:2,exams:[],lessonsDone:{}});
 const defVocab=()=>({cards:{},done:{}});
 const LEVELS=[[0,'Word Starter'],[150,'Word Explorer'],[400,'Word Builder'],[800,'Word Collector'],[1500,'Word Master'],[2500,'Word Champion'],[4000,'Word Wizard'],[6000,'Word Legend']];
 const totalPts=m=>Object.values((m||S.meta).xp||{}).reduce((a,b)=>a+(+b||0),0);
@@ -291,9 +293,9 @@ function medal(i,on){const c=on?BCOL[i%BCOL.length]:'#9aa0b4';return `<svg viewB
 const CQ=[];function showCele(){const el=$('#cele');if(!el||el.innerHTML||!CQ.length)return;const c=CQ.shift();el.innerHTML=`<div class="cele" data-celeclose="1"><div class="card">${c.pic}<h2 style="margin:10px 0 6px">${esc(c.title)}</h2><p class="muted" style="margin:0 0 16px">${esc(c.text)}</p><button class="btn wide" data-celeclose="1">Yay!</button></div></div>`}
 function checkBadges(){S.meta.badges=S.meta.badges||{};let n=0;BADGES.forEach((b,i)=>{if(!S.meta.badges[b[0]]&&b[3]()){S.meta.badges[b[0]]=ymd();n++;CQ.push({pic:medal(i,1),title:'New badge: '+b[1],text:b[2]+'. Well done!'})}});if(n)save('meta',S.meta);showCele()}
 function act(xp){const d=ymd();const before=totalPts(),lv=level(before).i;let bonus=0,why=[];
-  if(!S.meta.dates[d]){S.meta.dates[d]=1;const st=streak();if(st>1){bonus+=Math.min(st*5,50);why.push(st+'-day streak')}}
+  if(!S.meta.dates[d]){S.meta.dates[d]=1;const st=streak();if(st>1){bonus+=Math.min(st*2,20);why.push(st+'-day streak')}}
   const today0=S.meta.xp[d]||0;S.meta.xp[d]=today0+xp;
-  if(today0<S.meta.goal&&S.meta.xp[d]>=S.meta.goal){bonus+=20;why.push('daily goal')}
+  if(today0<S.meta.goal&&S.meta.xp[d]>=S.meta.goal){bonus+=10;why.push('daily goal')}
   S.meta.xp[d]+=bonus;save('meta',S.meta);
   const got=xp+bonus;if(got>0)toast('+'+got+' points'+(why.length?' ('+why.join(', ')+' bonus)':''));
   const nl=level(totalPts());if(nl.i>lv)CQ.push({pic:medal(nl.i,1),title:'Level up: '+nl.name,text:'You reached '+nl.base.toLocaleString()+' points.'});
@@ -301,7 +303,7 @@ function act(xp){const d=ymd();const before=totalPts(),lv=level(before).i;let bo
 function pointsCard(){const p=totalPts(),l=level(p),pct=l.next?(p-l.base)/(l.next-l.base):1;const nb=Object.keys(S.meta.badges||{}).length;
   return `<div class="card" style="margin-top:22px"><div class="lvl">${medal(l.i,1).replace('<svg','<svg class="medal"')}<div><h2>${esc(l.name)}</h2><div class="muted small">${p.toLocaleString()} points · level ${l.i+1} of ${LEVELS.length} · ${nb} of ${BADGES.length} badges</div><div class="lbar"><i style="width:${Math.round(pct*100)}%"></i></div><div class="muted small">${l.next?(l.next-p).toLocaleString()+' points to '+esc(LEVELS[l.i+1][1]):'Top level reached!'}</div></div></div>
   <div class="badges">${BADGES.map((b,i)=>{const on=(S.meta.badges||{})[b[0]];return `<div class="bdg ${on?'':'off'}">${medal(i,on)}<b>${esc(b[1])}</b>${esc(b[2])}</div>`}).join('')}</div>
-  <details style="margin-top:14px"><summary style="font-weight:800;cursor:pointer">How to earn points</summary><p class="small">Lesson: 2 per word you mark learned, 2 per right sentence, 2 per match, plus 10 for finishing. Practice: 5 per card with all three parts right. Exam: 3 per right answer. Bonuses: 20 for reaching your daily goal, and 5 per streak day (up to 50) on your first activity each day.</p></details>${typeof familyBoard==='function'?familyBoard():''}</div>`}
+  <details style="margin-top:14px"><summary style="font-weight:800;cursor:pointer">How to earn points</summary><p class="small">Learning: 1 per word you mark learned, 1 per right sentence, 1 per match right first time, and 5 for finishing a new lesson. Practice: 2 per due card with all three parts right first time. Exams: 5 per right answer. Bonuses: 10 for reaching your daily goal, and 2 per streak day (up to 20) each day. No points for retries: replaying a finished lesson, a card that comes back after a mistake, extra drills, or retaking the same exam (a week review once ever, other exams once a day).</p></details>${typeof familyBoard==='function'?familyBoard():''}</div>`}
 function streak(){let n=0,t=TODAY();if(!S.meta.dates[ymd(fromDayNum(t))])t--;while(S.meta.dates[ymd(fromDayNum(t))]){n++;t--}return n}
 
 /* ---------- subjects ---------- */
@@ -421,11 +423,11 @@ function vocabTab(){
 let openRow=null;
 function wordRow({w,c,d}){const dd=(c.due??0)-TODAY();const open=openRow===w;const bs=bookSent(w);
   return `<div class="li" data-row="${esc(w)}" role="button" tabindex="0"><div class="r1"><b>${esc(w)}</b><span class="chip ${d.pos}">${d.pos}</span><span class="muted small">${dd<=0?'due now':'in '+dd+' day'+(dd===1?'':'s')}</span><span class="dots" aria-label="strength ${c.b} of 8">${INT.slice(1).map((_,i)=>`<i class="${i<c.b?'on':''}"></i>`).join('')}</span></div><div class="muted">${esc(d.def)}</div>
-  ${open?`<div style="margin-top:8px"><div class="pron">${esc(d.pron)}</div>${bs?`<p>“${esc(bs.s.replace('____',bs.a))}”</p>`:''}<p class="small muted">Week ${d.week} Day ${d.day} · right ${c.ok||0} · wrong ${c.bad||0}</p><div class="row2"><button class="btn sm" data-due="${esc(w)}">Review today</button><button class="btn ghost sm" data-forget="${esc(w)}">Remove from practice</button></div></div>`:''}</div>`}
+  ${open?`<div style="margin-top:8px"><div class="pron">${esc(d.pron)} <button class="say" data-say="${esc(w)}" aria-label="Hear it (British)">🔊</button></div>${bs?`<p>“${esc(bs.s.replace('____',bs.a))}”</p>`:''}<p class="small muted">Week ${d.week} Day ${d.day} · right ${c.ok||0} · wrong ${c.bad||0}</p><div class="row2"><button class="btn sm" data-due="${esc(w)}">Review today</button><button class="btn ghost sm" data-forget="${esc(w)}">Remove from practice</button></div></div>`:''}</div>`}
 
 /* ---------- vocab lesson player ---------- */
 let L=null;
-function startLesson(k){const d=DAYS[k];L={k,d,step:0,i:0,marked:{},sent:{},match:{sel:null,done:{}},mOrder:shuffle(d.words.map(w=>w.def)),xp:0,wrong:0};renderL()}
+function startLesson(k){const d=DAYS[k];L={k,d,step:0,i:0,marked:{},sent:{},match:{sel:null,done:{}},mOrder:shuffle(d.words.map(w=>w.def)),xp:0,wrong:0,first:!S.vocab.done[k],miss:{}};renderL()}
 const STEPS=['Read','Words','Use them','Match','Idiom','Done'];
 function renderL(){
   const d=L.d,lay=$('#layer');const prog=(L.step+(L.step===1?L.i/5:0))/5;
@@ -436,7 +438,7 @@ function renderL(){
     foot=`<button class="btn wide" data-lnext="1">I've read it</button>`;
   }else if(L.step===1){
     const w=d.words[L.i],ss=storySentence(w.w),bs=bookSent(w.w);
-    body=`<p class="muted">Step 2 of 5 · word ${L.i+1} of 5</p><div class="card" style="margin-top:10px"><span class="chip ${w.pos}">${w.pos}</span><div class="word">${esc(w.w)}</div><div class="pron">${esc(w.pron)}</div><p style="font-size:20px;font-weight:800;margin:14px 0 6px">${esc(w.def)}</p>${ss?`<p class="muted">From the story: “${esc(ss)}”</p>`:''}${bs?`<p class="muted">Example: “${esc(bs.s.replace('____',bs.a))}”</p>`:''}</div>`;
+    body=`<p class="muted">Step 2 of 5 · word ${L.i+1} of 5</p><div class="card" style="margin-top:10px"><span class="chip ${w.pos}">${w.pos}</span><div class="word">${esc(w.w)}</div><div class="pron">${esc(w.pron)} <button class="say" data-say="${esc(w.w)}" aria-label="Hear it (British)">🔊</button></div><p style="font-size:20px;font-weight:800;margin:14px 0 6px">${esc(w.def)}</p>${ss?`<p class="muted">From the story: “${esc(ss)}”</p>`:''}${bs?`<p class="muted">Example: “${esc(bs.s.replace('____',bs.a))}”</p>`:''}</div>`;
     foot=`<button class="btn ghost grow" data-lmark="0">Not yet</button><button class="btn ok grow" data-lmark="1">Mark learned ✓</button>`;
   }else if(L.step===2){
     const chips=d.words.map(w=>w.w);
@@ -451,7 +453,7 @@ function renderL(){
     foot=`<button class="btn wide" data-lnext="1">Finish lesson</button>`;
   }else{
     const n=Object.values(L.marked).filter(Boolean).length;
-    body=`<div class="end"><div class="big">+${L.xp} points</div><h1 style="margin-top:12px">Lesson complete</h1><p class="muted">${n} word${n===1?'':'s'} added to practice. They come back today, then after 1, 2, 4, 7 days and more as you get them right.</p></div>`;
+    body=`<div class="end"><div class="big">${L.first?'+'+L.xp+' points':'Replay'}</div><h1 style="margin-top:12px">Lesson complete</h1>${L.first?'':'<p class="muted">You had already finished this lesson, so a replay earns no points.</p>'}<p class="muted">${n} word${n===1?'':'s'} added to practice. They come back today, then after 1, 2, 4, 7 days and more as you get them right.</p></div>`;
     const nl=nextLesson();
     foot=`<button class="btn ghost grow" data-lclose="1">Back to path</button>${nl?`<button class="btn grow" data-lesson="${nl.k}">Next lesson</button>`:''}`;
   }
@@ -460,7 +462,7 @@ function renderL(){
 function finishLesson(){
   const d=L.d,t=TODAY();
   d.words.forEach(w=>{if(L.marked[w.w]&&!S.vocab.cards[w.w])S.vocab.cards[w.w]={b:0,due:t,ok:0,bad:0,added:t}});
-  S.vocab.done[d.k]=ymd();L.xp+=10;save('vocab',S.vocab);act(L.xp);
+  if(L.first)L.xp+=5;else L.xp=0;S.vocab.done[d.k]=S.vocab.done[d.k]||ymd();save('vocab',S.vocab);act(L.xp);
 }
 
 /* ---------- practice session (vocab) ---------- */
@@ -470,7 +472,7 @@ function startPractice(mode){
   if(mode==='weak')q=Object.keys(cards).sort((a,b)=>((cards[a].b||0)-(cards[a].bad||0))-((cards[b].b||0)-(cards[b].bad||0))).slice(0,10);
   else q=shuffle(dueList(cards)).slice(0,20);
   if(!q.length){toast('Nothing due. Finish a lesson first.');return}
-  P={q,i:0,n:q.length,right:0,xp:0,cur:null};nextCard();
+  P={q,i:0,n:q.length,right:0,xp:0,cur:null,extra:mode==='weak',miss:{}};nextCard();
 }
 function buildQ(w){const d=W[w];
   const same=V.flatMap(x=>x.words).filter(x=>x.w!==w&&x.def!==d.def);
@@ -481,10 +483,10 @@ function buildQ(w){const d=W[w];
 function nextCard(){if(P.i>=P.q.length){P.cur=null;if(!P.wrong&&P.n>=5)(S.meta.flags=S.meta.flags||{}).perfect=1;act(P.xp);save('vocab',S.vocab);renderP();return}P.cur=buildQ(P.q[P.i]);renderP()}
 function renderP(){
   const lay=$('#layer');let body,foot;
-  if(!P.cur){body=`<div class="end"><div class="big">${P.right}/${P.n}</div><h1 style="margin-top:12px">Practice done</h1><p class="muted">+${P.xp} points. Words you missed will come back sooner.</p></div>`;foot=`<button class="btn wide" data-pclose="1">Done</button>`}
+  if(!P.cur){body=`<div class="end"><div class="big">${P.right}/${P.n}</div><h1 style="margin-top:12px">Practice done</h1><p class="muted">+${P.xp} points${P.extra?' (extra drills earn no points)':''}. Words you missed will come back sooner.</p></div>`;foot=`<button class="btn wide" data-pclose="1">Done</button>`}
   else{const c=P.cur,d=W[c.w],own=bookSent(c.w);
     const cls=(k,v,right)=>c.checked?(v===right?'right':c.ans[k]===v?'wrong':''):c.ans[k]===v?'sel':'';
-    body=`<p class="muted">Card ${P.i+1} of ${P.q.length}</p><div class="word">${esc(c.w)}</div><div class="pron">${esc(d.pron)}</div>
+    body=`<p class="muted">Card ${P.i+1} of ${P.q.length}</p><div class="word">${esc(c.w)}</div><div class="pron">${esc(d.pron)} <button class="say" data-say="${esc(c.w)}" aria-label="Hear it (British)">🔊</button></div>
     <div class="q"><h3>1. What does it mean?</h3><div class="opts">${c.defs.map((x,i)=>`<button class="opt ${cls('m',x,d.def)}" data-pa="m" data-v="${i}" ${c.checked?'disabled':''}>${esc(x)}</button>`).join('')}</div></div>
     <div class="q"><h3>2. Part of speech</h3><div class="opts two">${['noun','verb','adjective','adverb'].map(x=>`<button class="opt ${cls('p',x,d.pos)}" data-pa="p" data-v="${x}" ${c.checked?'disabled':''}>${x}</button>`).join('')}</div></div>
     ${c.sents?`<div class="q"><h3>3. Which sentence does it belong in?</h3><div class="opts">${c.sents.map((x,i)=>`<button class="opt ${cls('s',x,own.s)}" data-pa="s" data-v="${i}" ${c.checked?'disabled':''}>${esc(x)}</button>`).join('')}</div></div>`:''}
@@ -513,11 +515,12 @@ function vocabExam(scope,n){
     else if(ty==='pos')qs.push({t:`“${w}” is a…`,o:['noun','verb','adjective','adverb'],a:d.pos,w});
     else if(ty==='idiom'){const id=pick(idioms,1)[0];const oi=pick(V.map(x=>x.idiom).filter(x=>x&&x!==id),3);qs.push({t:`“${id.phrase}” means…`,o:shuffle([id.meaning,...oi.map(x=>x.meaning)]),a:id.meaning})}
     else qs.push({t:`What does “${w}” mean?`,o:shuffle([d.def,...oth.map(x=>x.def)]),a:d.def,w})}
-  X={kind:'vocab',label,qs,i:0,score:0,wrong:[],t0:Date.now(),ans:null};renderX();
+  const ek='vocab|'+(scope[0]==='w'?scope:scope+'|'+ymd());S.meta.examDone=S.meta.examDone||{};
+  X={kind:'vocab',label,qs,i:0,score:0,wrong:[],t0:Date.now(),ans:null,ek,award:!S.meta.examDone[ek]};renderX();
 }
 async function aiExam(s){const D=await aiData(s.id);const terms=Object.keys(D.cards);if(terms.length<4){toast('Learn at least 4 terms first');return}
   const qs=shuffle(terms).slice(0,15).map(t=>{const m=D.cards[t].m;const oth=pick(terms.filter(x=>x!==t),3);return Math.random()<.5?{t:`What does “${t}” mean?`,o:shuffle([m,...oth.map(x=>D.cards[x].m)]),a:m,w:t}:{t:`Which term matches: “${m}”?`,o:shuffle([t,...oth]),a:t,w:t}});
-  X={kind:s.id,label:s.name,qs,i:0,score:0,wrong:[],t0:Date.now(),ans:null};renderX()}
+  const ek=s.id+'|'+ymd();S.meta.examDone=S.meta.examDone||{};X={kind:s.id,label:s.name,qs,i:0,score:0,wrong:[],t0:Date.now(),ans:null,ek,award:!S.meta.examDone[ek]};renderX()}
 let xTimer;
 function renderX(){
   clearInterval(xTimer);const lay=$('#layer');let body,foot;
@@ -525,8 +528,8 @@ function renderX(){
     if(!X.saved){X.saved=1;(S.meta.exams=S.meta.exams||[]).push({s:X.kind==='vocab'?'vocab':X.kind,score:X.score,n:X.qs.length,d:ymd(),t,label:X.label});S.meta.exams=S.meta.exams.slice(-40);
       if(X.kind==='vocab'){X.wrong.forEach(w=>{const c=S.vocab.cards[w]||(S.vocab.cards[w]={b:0,ok:0,bad:0,added:TODAY()});grade(c,false)});save('vocab',S.vocab)}
       else{const D=S.ai[X.kind];X.wrong.forEach(w=>{if(D.cards[w])grade(D.cards[w],false)});aiSave(X.kind)}
-      if(X.qs.length>=10&&X.score/X.qs.length>=.9)(S.meta.flags=S.meta.flags||{}).ace=1;act(X.score*3)}
-    body=`<div class="end"><div class="big">${X.score}/${X.qs.length}</div><h1 style="margin-top:12px">${X.score/X.qs.length>=.8?'Excellent work':'Exam finished'}</h1><p class="muted">${Math.floor(t/60)}m ${t%60}s · ${X.wrong.length?'Missed: '+esc([...new Set(X.wrong)].join(', '))+'. They are back in practice.':'Nothing missed.'}</p></div>`;
+      if(X.qs.length>=10&&X.score/X.qs.length>=.9)(S.meta.flags=S.meta.flags||{}).ace=1;X.pts=X.award?X.score*5:0;S.meta.examDone[X.ek]=1;act(X.pts)}
+    body=`<div class="end"><div class="big">${X.score}/${X.qs.length}</div><h1 style="margin-top:12px">${X.score/X.qs.length>=.8?'Excellent work':'Exam finished'}</h1><p class="muted">${X.award?'+'+X.pts+' points. ':'Retake: no points this time. '}${Math.floor(t/60)}m ${t%60}s · ${X.wrong.length?'Missed: '+esc([...new Set(X.wrong)].join(', '))+'. They are back in practice.':'Nothing missed.'}</p></div>`;
     foot=`<button class="btn wide" data-xclose="1">Done</button>`}
   else{const q=X.qs[X.i],a=X.ans;
     body=`<p class="muted">Question ${X.i+1} of ${X.qs.length}</p><h2 style="font-size:24px;margin:8px 0 6px">${q.sent?esc(q.t).replace('____','<b>_____</b>'):esc(q.t)}</h2><div class="opts ${q.o.length===4&&q.o.every(o=>o.length<18)?'two':''}">${q.o.map((o,i)=>`<button class="opt ${a!=null?(o===q.a?'right':i===a?'wrong':''):''}" data-xa="${i}" ${a!=null?'disabled':''}>${esc(o)}</button>`).join('')}</div>`;
@@ -664,15 +667,15 @@ document.addEventListener('click',async e=>{
   else if(ds.lclose){$('#layer').innerHTML='';L=null;render()}
   else if(ds.peek!=null){const w=L.d.words[+ds.peek];$('#peek').innerHTML=`<div class="card" style="margin-top:10px"><b style="font-size:20px">${esc(w.w)}</b> <span class="chip ${w.pos}">${w.pos}</span><div>${esc(w.def)}</div></div>`}
   else if(ds.lnext){if(L.step===4){finishLesson()}L.step++;L.i=0;renderL();$('.overlay').scrollTo(0,0)}
-  else if(ds.lmark){L.marked[L.d.words[L.i].w]=ds.lmark==='1';if(ds.lmark==='1')L.xp+=2;L.i++;if(L.i>=5){L.step=2;L.i=0}renderL()}
-  else if(ds.sent!=null){const s=L.d.sentences[+ds.sent];L.sent[ds.sent]=ds.w;if(ds.w===s.w)L.xp+=2;renderL()}
+  else if(ds.lmark){L.marked[L.d.words[L.i].w]=ds.lmark==='1';if(ds.lmark==='1')L.xp+=1;L.i++;if(L.i>=5){L.step=2;L.i=0}renderL()}
+  else if(ds.sent!=null){const s=L.d.sentences[+ds.sent];L.sent[ds.sent]=ds.w;if(ds.w===s.w)L.xp+=1;renderL()}
   else if(ds.mw){L.match.sel=ds.mw;renderL()}
-  else if(ds.md){if(!L.match.sel)return;if(L.match.sel===ds.md){L.match.done[ds.md]=1;L.xp+=2;L.match.sel=null;renderL()}else{L.match.sel=null;renderL();$('#mfb').innerHTML='<div class="fb bad" style="margin-top:12px">Not that one. Try again.</div>'}}
+  else if(ds.md){if(!L.match.sel)return;if(L.match.sel===ds.md){L.match.done[ds.md]=1;if(!L.miss[ds.md])L.xp+=1;L.match.sel=null;renderL()}else{L.miss[L.match.sel]=1;L.match.sel=null;renderL();$('#mfb').innerHTML='<div class="fb bad" style="margin-top:12px">Not that one. Try again.</div>'}}
   // practice
   else if(ds.pclose){$('#layer').innerHTML='';P=null;render()}
   else if(ds.pa){const c=P.cur;if(c.checked)return;c.ans[ds.pa]=ds.pa==='m'?c.defs[+ds.v]:ds.pa==='s'?c.sents[+ds.v]:ds.v;renderP()}
   else if(ds.pcheck){const c=P.cur,d=W[c.w];c.checked=true;c.ok=c.ans.m===d.def&&c.ans.p===d.pos&&(!c.sents||c.ans.s===bookSent(c.w).s);
-    grade(S.vocab.cards[c.w],c.ok);if(c.ok){P.right++;P.xp+=5}else P.wrong=(P.wrong||0)+1;if(!c.ok&&P.q.filter(x=>x===c.w).length<2)P.q.splice(Math.min(P.i+4,P.q.length),0,c.w);save('vocab',S.vocab);renderP()}
+    grade(S.vocab.cards[c.w],c.ok);if(c.ok){P.right++;if(!P.extra&&!P.miss[c.w])P.xp+=2}else{P.wrong=(P.wrong||0)+1;P.miss[c.w]=1}if(!c.ok&&P.q.filter(x=>x===c.w).length<2)P.q.splice(Math.min(P.i+4,P.q.length),0,c.w);save('vocab',S.vocab);renderP()}
   else if(ds.pnext){P.i++;nextCard();$('.overlay').scrollTo(0,0)}
   else if(ds.who){setWho(ds.who)}
   else if(ds.switchwho){WHO='';try{localStorage.removeItem('lp:who')}catch(e){}pickScreen()}
@@ -734,6 +737,17 @@ function boot(){const q=new URLSearchParams(location.search).get('who');const qn
   const bk=lsGet('book');if(!(Array.isArray(bk)&&bk.length))return unlockScreen();V=bk;const w=lsGet('who');if(w&&typeof w==='string'){setWho(w)}else pickScreen()}
 boot();
 }
+
+// British pronunciation via the device voice (en-GB). Tap again within 4s for a slower repeat.
+const SAY={last:'',t:0,v:null};
+function gbVoice(){const vs=(window.speechSynthesis&&speechSynthesis.getVoices())||[];const gb=vs.filter(v=>/en[-_]GB/i.test(v.lang));
+  return gb.find(v=>/Daniel|Kate|Serena|Arthur|Martha|Google UK/i.test(v.name))||gb[0]||null}
+if(window.speechSynthesis){SAY.v=gbVoice();speechSynthesis.onvoiceschanged=()=>{SAY.v=gbVoice()}}
+function say(word){if(!window.speechSynthesis){alertMsg&&alertMsg('Speech is not available on this device');return}
+  const now=Date.now(),slow=SAY.last===word&&now-SAY.t<4000;SAY.last=word;SAY.t=now;
+  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(word);u.lang='en-GB';if(!SAY.v)SAY.v=gbVoice();if(SAY.v)u.voice=SAY.v;u.rate=slow?0.55:0.85;speechSynthesis.speak(u)}
+var alertMsg=null;
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-say]');if(!b)return;e.preventDefault();e.stopPropagation();say(b.dataset.say)},true);
 </script>
 </body>
 </html>
