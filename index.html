@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="robots" content="noindex">
 <title>Learning Path</title>
-<meta name="claude:search" content="A personal daily learning app in the style of a gamified language course. Pick a subject tile, then learn, practise with spaced-repetition cards, sit an exam and review what you have learned so far. Includes an English vocabulary course with weekly stories, an AI concept of the day with a discussion chat, trading terms applied to a brokerage watchlist with live prices, and a builder for new subjects.">
+<meta name="claude:search" content="A gamified vocabulary course with a profile for each learner, points, levels and badges. A personal daily learning app in the style of a gamified language course. Pick a subject tile, then learn, practise with spaced-repetition cards, sit an exam and review what you have learned so far. Includes an English vocabulary course with weekly stories, an AI concept of the day with a discussion chat, trading terms applied to a brokerage watchlist with live prices, and a builder for new subjects.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -123,6 +123,22 @@ label{font-weight:800;display:block;margin:14px 0 6px}
 .lesson p{margin:.6em 0}
 .lesson .box{border-left:5px solid var(--c);background:var(--sf);border-radius:0 16px 16px 0;padding:12px 16px;margin:14px 0}
 .terms{display:grid;gap:8px;margin-top:8px}.terms div{background:var(--sf);border-radius:14px;padding:10px 14px}
+.lvl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.medal{width:64px;height:64px;flex:none}
+.lbar{height:14px;background:var(--sf2);border-radius:9px;overflow:hidden;margin:8px 0 4px}.lbar i{display:block;height:100%;background:var(--acc);border-radius:9px}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;margin-top:14px}
+.bdg{background:var(--bg);border-radius:16px;padding:10px;text-align:center;font-size:13px;line-height:1.3}
+.bdg svg{width:44px;height:44px;display:block;margin:0 auto 6px}.bdg b{display:block;font-size:14px}
+.bdg.off{opacity:.45;filter:grayscale(1)}
+.board{display:grid;gap:8px;margin-top:12px}.board div{display:flex;gap:10px;align-items:center;background:var(--bg);border-radius:14px;padding:10px 14px;font-weight:800}.board div span:last-child{margin-left:auto}
+.cele{position:fixed;inset:0;z-index:60;background:rgba(10,12,20,.55);display:grid;place-items:center;padding:16px}
+.cele .card{background:var(--bg);max-width:380px;width:100%;text-align:center;animation:pop .35s ease-out}
+.cele svg{width:110px;height:110px}
+@keyframes pop{from{transform:scale(.8);opacity:0}}
+@media (prefers-reduced-motion:reduce){.cele .card{animation:none}}
+.who{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:16px}
+.who button{border:0;border-radius:22px;padding:22px 14px;font-size:22px;font-weight:900;color:#fff;cursor:pointer;background:var(--c);box-shadow:0 5px 0 var(--c2)}
+.who button small{display:block;font-size:14px;font-weight:700;opacity:.9;margin-top:4px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:14px;font-weight:800;z-index:50;max-width:90vw}
 .modal{position:fixed;inset:0;z-index:30;background:rgba(10,12,20,.5);display:grid;place-items:center;padding:16px}
 .modal .card{background:var(--bg);max-width:520px;width:100%;max-height:90vh;overflow:auto}
@@ -139,6 +155,7 @@ label{font-weight:800;display:block;margin:14px 0 6px}
 <body>
 <div id="app"><div class="hero"><div class="wrap"><h1>Learning Path</h1><p>Loading your subjects…</p></div></div></div>
 <div id="layer"></div>
+<div id="cele"></div>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -171,8 +188,20 @@ async function initStore(){
   }catch(e){}
 }
 const ref=n=>store.db.collection('data/users/'+store.uid).doc(n);
-function lsGet(n){try{return JSON.parse(localStorage.getItem('lp:'+n))}catch(e){return null}}
-function lsSet(n,v){try{localStorage.setItem('lp:'+n,JSON.stringify(v))}catch(e){}}
+let WHO='';
+const lk=n=>n==='book'||n==='who'||n==='profiles'||!WHO?'lp:'+n:'lp:'+WHO+':'+n;
+function lsGet(n){try{return JSON.parse(localStorage.getItem(lk(n)))}catch(e){return null}}
+function lsSet(n,v){try{localStorage.setItem(lk(n),JSON.stringify(v))}catch(e){}}
+function profiles(){const p=lsGet('profiles');return Array.isArray(p)&&p.length?p:['Yasir','Hurain','Inaya']}
+function metaOf(name){try{return JSON.parse(localStorage.getItem('lp:'+name+':meta')||(name==='Yasir'?localStorage.getItem('lp:meta'):null))||{}}catch(e){return {}}}
+function familyBoard(){const ps=profiles().map(n=>({n,p:totalPts(metaOf(n))})).sort((a,b)=>b.p-a.p);if(ps.filter(x=>x.p>0).length<2)return '';
+  return `<h3 style="margin-top:18px">Family board (this device)</h3><div class="board">${ps.map((x,i)=>`<div><span>${i===0?'🥇':i===1?'🥈':i===2?'🥉':''}</span><span>${esc(x.n)}</span><span>${x.p.toLocaleString()}</span></div>`).join('')}</div>`}
+function pickScreen(){const ps=profiles();$('#app').innerHTML=`<div class="hero"><div class="wrap"><h1>Who is learning?</h1><p>Each person has their own words, points and badges.</p></div></div><div class="wrap sec"><div class="who">${ps.map((n,i)=>{const c=COLORS[i%COLORS.length];const p=totalPts(metaOf(n));return `<button style="--c:${c[0]};--c2:${c[1]}" data-who="${esc(n)}">${esc(n)}<small>${p.toLocaleString()} points</small></button>`}).join('')}</div>
+  <form id="addwho" class="row2" style="margin-top:22px;max-width:520px"><input type="text" id="newwho" placeholder="Add a name" maxlength="20" style="flex:1 1 200px" aria-label="New name"><button class="btn ghost" type="submit">Add</button></form></div>`}
+function setWho(n){WHO=n;try{localStorage.setItem('lp:who',JSON.stringify(n))}catch(e){}
+  if(n==='Yasir'&&!localStorage.getItem('lp:Yasir:meta')){for(const k of ['meta','vocab']){const old=localStorage.getItem('lp:'+k);if(old)localStorage.setItem('lp:Yasir:'+k,old)}}
+  start()}
+document.addEventListener('submit',e=>{if(e.target.id!=='addwho')return;e.preventDefault();const n=$('#newwho').value.trim().replace(/[^\p{L}\p{N} -]/gu,'').slice(0,20);if(!n)return;const ps=profiles();if(!ps.includes(n)){ps.push(n);lsSet('profiles',ps)}pickScreen()});
 async function load(n){
   const local=lsGet(n);let remote=null;
   if(store.db){try{const s=await Promise.race([ref(n).get(),new Promise((_,r)=>setTimeout(()=>r({code:'timeout'}),10000))]);remote=s.exists?s.data():null}catch(e){}}
@@ -237,7 +266,42 @@ let V=[],W={},DAYS={};               // vocab data
 const S={meta:null,vocab:null,subs:null,ai:{}};
 const defMeta=()=>({dates:{},xp:{},goal:50,newPerDay:2,exams:[],lessonsDone:{}});
 const defVocab=()=>({cards:{},done:{}});
-function act(xp){const d=ymd();S.meta.dates[d]=1;S.meta.xp[d]=(S.meta.xp[d]||0)+xp;save('meta',S.meta)}
+const LEVELS=[[0,'Word Starter'],[150,'Word Explorer'],[400,'Word Builder'],[800,'Word Collector'],[1500,'Word Master'],[2500,'Word Champion'],[4000,'Word Wizard'],[6000,'Word Legend']];
+const totalPts=m=>Object.values((m||S.meta).xp||{}).reduce((a,b)=>a+(+b||0),0);
+function level(p){let i=0;while(i+1<LEVELS.length&&p>=LEVELS[i+1][0])i++;return {i,name:LEVELS[i][1],base:LEVELS[i][0],next:LEVELS[i+1]?LEVELS[i+1][0]:null}}
+const nWords=()=>Object.keys(S.vocab.cards).length;
+const BADGES=[
+ ['first','First lesson','Finish a lesson',()=>Object.keys(S.vocab.done).length>=1],
+ ['w25','25 words','Learn 25 words',()=>nWords()>=25],
+ ['w100','100 words','Learn 100 words',()=>nWords()>=100],
+ ['w250','250 words','Learn 250 words',()=>nWords()>=250],
+ ['w500','500 words','Learn 500 words',()=>nWords()>=500],
+ ['w920','The whole book','Learn all 920 words',()=>nWords()>=920],
+ ['week','Week complete','Finish all 4 lessons of a week',()=>[...Array(46)].some((_,i)=>[1,2,3,4].every(d=>S.vocab.done[(i+1)+'-'+d]))],
+ ['s3','3-day streak','Practise 3 days in a row',()=>streak()>=3],
+ ['s7','7-day streak','Practise 7 days in a row',()=>streak()>=7],
+ ['s30','30-day streak','Practise 30 days in a row',()=>streak()>=30],
+ ['perfect','Perfect practice','Get every card right (5 or more)',()=>!!(S.meta.flags||{}).perfect],
+ ['ace','Exam ace','Score 90% in an exam of 10 or more',()=>!!(S.meta.flags||{}).ace],
+ ['m10','10 mastered','Master 10 words',()=>Object.values(S.vocab.cards).filter(c=>c.b>=5).length>=10],
+ ['p1000','1,000 points','Earn 1,000 points',()=>totalPts()>=1000],
+ ['p5000','5,000 points','Earn 5,000 points',()=>totalPts()>=5000]];
+const BCOL=['#ffb020','#3b5bfd','#1f9d62','#e2553e','#8a4bdb','#1e8bb8','#d4407a'];
+function medal(i,on){const c=on?BCOL[i%BCOL.length]:'#9aa0b4';return `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 4h10l6 18h-10zM44 4H34l-6 18h10z" fill="${on?'#e2553e':'#b8bccb'}"/><circle cx="32" cy="40" r="20" fill="${c}"/><circle cx="32" cy="40" r="14" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3"/><path d="M32 30l3.2 6.6 7.2 1-5.2 5 1.3 7.2L32 46.4l-6.5 3.4 1.3-7.2-5.2-5 7.2-1z" fill="#fff"/></svg>`}
+const CQ=[];function showCele(){const el=$('#cele');if(!el||el.innerHTML||!CQ.length)return;const c=CQ.shift();el.innerHTML=`<div class="cele" data-celeclose="1"><div class="card">${c.pic}<h2 style="margin:10px 0 6px">${esc(c.title)}</h2><p class="muted" style="margin:0 0 16px">${esc(c.text)}</p><button class="btn wide" data-celeclose="1">Yay!</button></div></div>`}
+function checkBadges(){S.meta.badges=S.meta.badges||{};let n=0;BADGES.forEach((b,i)=>{if(!S.meta.badges[b[0]]&&b[3]()){S.meta.badges[b[0]]=ymd();n++;CQ.push({pic:medal(i,1),title:'New badge: '+b[1],text:b[2]+'. Well done!'})}});if(n)save('meta',S.meta);showCele()}
+function act(xp){const d=ymd();const before=totalPts(),lv=level(before).i;let bonus=0,why=[];
+  if(!S.meta.dates[d]){S.meta.dates[d]=1;const st=streak();if(st>1){bonus+=Math.min(st*5,50);why.push(st+'-day streak')}}
+  const today0=S.meta.xp[d]||0;S.meta.xp[d]=today0+xp;
+  if(today0<S.meta.goal&&S.meta.xp[d]>=S.meta.goal){bonus+=20;why.push('daily goal')}
+  S.meta.xp[d]+=bonus;save('meta',S.meta);
+  const got=xp+bonus;if(got>0)toast('+'+got+' points'+(why.length?' ('+why.join(', ')+' bonus)':''));
+  const nl=level(totalPts());if(nl.i>lv)CQ.push({pic:medal(nl.i,1),title:'Level up: '+nl.name,text:'You reached '+nl.base.toLocaleString()+' points.'});
+  checkBadges()}
+function pointsCard(){const p=totalPts(),l=level(p),pct=l.next?(p-l.base)/(l.next-l.base):1;const nb=Object.keys(S.meta.badges||{}).length;
+  return `<div class="card" style="margin-top:22px"><div class="lvl">${medal(l.i,1).replace('<svg','<svg class="medal"')}<div><h2>${esc(l.name)}</h2><div class="muted small">${p.toLocaleString()} points · level ${l.i+1} of ${LEVELS.length} · ${nb} of ${BADGES.length} badges</div><div class="lbar"><i style="width:${Math.round(pct*100)}%"></i></div><div class="muted small">${l.next?(l.next-p).toLocaleString()+' points to '+esc(LEVELS[l.i+1][1]):'Top level reached!'}</div></div></div>
+  <div class="badges">${BADGES.map((b,i)=>{const on=(S.meta.badges||{})[b[0]];return `<div class="bdg ${on?'':'off'}">${medal(i,on)}<b>${esc(b[1])}</b>${esc(b[2])}</div>`}).join('')}</div>
+  <details style="margin-top:14px"><summary style="font-weight:800;cursor:pointer">How to earn points</summary><p class="small">Lesson: 2 per word you mark learned, 2 per right sentence, 2 per match, plus 10 for finishing. Practice: 5 per card with all three parts right. Exam: 3 per right answer. Bonuses: 20 for reaching your daily goal, and 5 per streak day (up to 50) on your first activity each day.</p></details>${typeof familyBoard==='function'?familyBoard():''}</div>`}
 function streak(){let n=0,t=TODAY();if(!S.meta.dates[ymd(fromDayNum(t))])t--;while(S.meta.dates[ymd(fromDayNum(t))]){n++;t--}return n}
 
 /* ---------- subjects ---------- */
@@ -294,16 +358,16 @@ function home(){
     else{const d=S.ai[s.id];const n=d?d.index.length:0;pct=Math.min(n/30,1);sub=esc(s.sub||'Your subject')+` · ${n} lesson${n===1?'':'s'}`}
     return `<button class="tile" style="--c:${c};--c2:${c2}" data-go="${esc(s.id)}">${ICON[s.icon]||ICON.star}<b>${esc(s.name)}</b><small>${sub}</small><span class="bar"><i style="width:${Math.round(pct*100)}%"></i></span></button>`}).join('');
   return `<div class="hero"><div class="wrap">
-  <div class="top"><div class="greet"><h1>${gr}</h1><p>A little every day. Pick up where you left off.</p></div>
-  <span class="pill" title="Day streak">${ICON.flame}${streak()} day streak</span><span class="pill">${xp} XP today</span></div>
+  <div class="top"><div class="greet"><h1>${gr}, ${esc(WHO)}</h1><p>A little every day. Pick up where you left off.</p></div>
+  <span class="pill" title="Day streak">${ICON.flame}${streak()} day streak</span><span class="pill">⭐ ${totalPts().toLocaleString()} points</span><button class="pill" style="border:0;color:#fff;cursor:pointer;min-height:40px" data-switchwho="1">Switch person</button></div>
   <div class="today">${ringSVG(xp/S.meta.goal)}<div class="todo">
    <button data-start="review"><span>Vocabulary reviews due</span><span>${due?due+' words →':'All clear ✓'}</span></button>
    <button data-start="lesson"><span>New lesson${nl?': Week '+nl.week+' Day '+nl.day:''}</span><span>${lt}/${np} today →</span></button>
   </div></div>
   <div class="week">${days.join('')}</div></div></div>
-  <div class="wrap sec"><h2>Your subjects</h2><div class="grid">${tiles}<a class="tile add" style="text-decoration:none" href="https://claude.ai/artifact/4kp4rWrHwWmnz4jPdL7aKX">${ICON.bulb}<b>Concept of the day & Trading</b><small class="muted">Open the full app in Claude</small></a></div>
+  <div class="wrap sec"><h2>Your subjects</h2><div class="grid">${tiles}<a class="tile add" style="text-decoration:none" href="https://claude.ai/artifact/4kp4rWrHwWmnz4jPdL7aKX">${ICON.bulb}<b>Concept of the day & Trading</b><small class="muted">Open the full app in Claude</small></a></div>${pointsCard()}
   <div class="card" style="margin-top:22px"><div class="row2"><div style="flex:1 1 220px"><h3>Daily settings</h3><p class="muted small" style="margin:4px 0 0">Progress is saved in this browser on this device. Use Backup to copy it, and Restore to move it to another device.</p></div>
-  <label style="margin:0">XP goal <select id="goal">${[30,50,80,120,200].map(v=>`<option ${v===S.meta.goal?'selected':''}>${v}</option>`).join('')}</select></label>
+  <label style="margin:0">Daily points goal <select id="goal">${[30,50,80,120,200].map(v=>`<option ${v===S.meta.goal?'selected':''}>${v}</option>`).join('')}</select></label>
   <label style="margin:0">New lessons a day <select id="npd">${[1,2,3,4,6,10,20].map(v=>`<option value="${v}" ${v===np?'selected':''}>${v} (${v*5} words)</option>`).join('')}</select></label></div>
   <div class="row2" style="margin-top:14px"><button class="btn ghost sm" data-backup="1">Backup progress</button><button class="btn ghost sm" data-restore="1">Restore progress</button><span id="bkmsg" class="small muted"></span></div><div id="bkbox"></div></div></div>`;
 }
@@ -387,7 +451,7 @@ function renderL(){
     foot=`<button class="btn wide" data-lnext="1">Finish lesson</button>`;
   }else{
     const n=Object.values(L.marked).filter(Boolean).length;
-    body=`<div class="end"><div class="big">+${L.xp} XP</div><h1 style="margin-top:12px">Lesson complete</h1><p class="muted">${n} word${n===1?'':'s'} added to practice. They come back today, then after 1, 2, 4, 7 days and more as you get them right.</p></div>`;
+    body=`<div class="end"><div class="big">+${L.xp} points</div><h1 style="margin-top:12px">Lesson complete</h1><p class="muted">${n} word${n===1?'':'s'} added to practice. They come back today, then after 1, 2, 4, 7 days and more as you get them right.</p></div>`;
     const nl=nextLesson();
     foot=`<button class="btn ghost grow" data-lclose="1">Back to path</button>${nl?`<button class="btn grow" data-lesson="${nl.k}">Next lesson</button>`:''}`;
   }
@@ -414,10 +478,10 @@ function buildQ(w){const d=W[w];
   const own=bookSent(w);const others=pick(V.filter(x=>x.k!==d.k).flatMap(x=>x.sentences),2).map(s=>s.s);
   const sents=own?shuffle([own.s,...others]):null;
   return {w,defs:shuffle([d.def,...ds]),sents,ans:{},checked:false}}
-function nextCard(){if(P.i>=P.q.length){P.cur=null;act(P.xp);save('vocab',S.vocab);renderP();return}P.cur=buildQ(P.q[P.i]);renderP()}
+function nextCard(){if(P.i>=P.q.length){P.cur=null;if(!P.wrong&&P.n>=5)(S.meta.flags=S.meta.flags||{}).perfect=1;act(P.xp);save('vocab',S.vocab);renderP();return}P.cur=buildQ(P.q[P.i]);renderP()}
 function renderP(){
   const lay=$('#layer');let body,foot;
-  if(!P.cur){body=`<div class="end"><div class="big">${P.right}/${P.n}</div><h1 style="margin-top:12px">Practice done</h1><p class="muted">+${P.xp} XP. Words you missed will come back sooner.</p></div>`;foot=`<button class="btn wide" data-pclose="1">Done</button>`}
+  if(!P.cur){body=`<div class="end"><div class="big">${P.right}/${P.n}</div><h1 style="margin-top:12px">Practice done</h1><p class="muted">+${P.xp} points. Words you missed will come back sooner.</p></div>`;foot=`<button class="btn wide" data-pclose="1">Done</button>`}
   else{const c=P.cur,d=W[c.w],own=bookSent(c.w);
     const cls=(k,v,right)=>c.checked?(v===right?'right':c.ans[k]===v?'wrong':''):c.ans[k]===v?'sel':'';
     body=`<p class="muted">Card ${P.i+1} of ${P.q.length}</p><div class="word">${esc(c.w)}</div><div class="pron">${esc(d.pron)}</div>
@@ -461,7 +525,7 @@ function renderX(){
     if(!X.saved){X.saved=1;(S.meta.exams=S.meta.exams||[]).push({s:X.kind==='vocab'?'vocab':X.kind,score:X.score,n:X.qs.length,d:ymd(),t,label:X.label});S.meta.exams=S.meta.exams.slice(-40);
       if(X.kind==='vocab'){X.wrong.forEach(w=>{const c=S.vocab.cards[w]||(S.vocab.cards[w]={b:0,ok:0,bad:0,added:TODAY()});grade(c,false)});save('vocab',S.vocab)}
       else{const D=S.ai[X.kind];X.wrong.forEach(w=>{if(D.cards[w])grade(D.cards[w],false)});aiSave(X.kind)}
-      act(X.score*3)}
+      if(X.qs.length>=10&&X.score/X.qs.length>=.9)(S.meta.flags=S.meta.flags||{}).ace=1;act(X.score*3)}
     body=`<div class="end"><div class="big">${X.score}/${X.qs.length}</div><h1 style="margin-top:12px">${X.score/X.qs.length>=.8?'Excellent work':'Exam finished'}</h1><p class="muted">${Math.floor(t/60)}m ${t%60}s · ${X.wrong.length?'Missed: '+esc([...new Set(X.wrong)].join(', '))+'. They are back in practice.':'Nothing missed.'}</p></div>`;
     foot=`<button class="btn wide" data-xclose="1">Done</button>`}
   else{const q=X.qs[X.i],a=X.ans;
@@ -608,9 +672,12 @@ document.addEventListener('click',async e=>{
   else if(ds.pclose){$('#layer').innerHTML='';P=null;render()}
   else if(ds.pa){const c=P.cur;if(c.checked)return;c.ans[ds.pa]=ds.pa==='m'?c.defs[+ds.v]:ds.pa==='s'?c.sents[+ds.v]:ds.v;renderP()}
   else if(ds.pcheck){const c=P.cur,d=W[c.w];c.checked=true;c.ok=c.ans.m===d.def&&c.ans.p===d.pos&&(!c.sents||c.ans.s===bookSent(c.w).s);
-    grade(S.vocab.cards[c.w],c.ok);if(c.ok){P.right++;P.xp+=5}else if(P.q.filter(x=>x===c.w).length<2)P.q.splice(Math.min(P.i+4,P.q.length),0,c.w);save('vocab',S.vocab);renderP()}
+    grade(S.vocab.cards[c.w],c.ok);if(c.ok){P.right++;P.xp+=5}else P.wrong=(P.wrong||0)+1;if(!c.ok&&P.q.filter(x=>x===c.w).length<2)P.q.splice(Math.min(P.i+4,P.q.length),0,c.w);save('vocab',S.vocab);renderP()}
   else if(ds.pnext){P.i++;nextCard();$('.overlay').scrollTo(0,0)}
-  else if(ds.backup){const code=JSON.stringify({meta:S.meta,vocab:S.vocab});$('#bkbox').innerHTML=`<textarea id="bkt" readonly style="margin-top:10px">${esc(code)}</textarea>`;try{await navigator.clipboard.writeText(code);$('#bkmsg').textContent='Copied. Paste it into Notes to keep it safe.'}catch(err){$('#bkt').select();$('#bkmsg').textContent='Select all and copy the text below.'}}
+  else if(ds.who){setWho(ds.who)}
+  else if(ds.switchwho){WHO='';try{localStorage.removeItem('lp:who')}catch(e){}pickScreen()}
+  else if(ds.celeclose){$('#cele').innerHTML='';showCele()}
+  else if(ds.backup){const code=JSON.stringify({who:WHO,meta:S.meta,vocab:S.vocab});$('#bkbox').innerHTML=`<textarea id="bkt" readonly style="margin-top:10px">${esc(code)}</textarea>`;try{await navigator.clipboard.writeText(code);$('#bkmsg').textContent='Copied. Paste it into Notes to keep it safe.'}catch(err){$('#bkt').select();$('#bkmsg').textContent='Select all and copy the text below.'}}
   else if(ds.restore){$('#bkbox').innerHTML=`<textarea id="rst" placeholder="Paste your backup here" style="margin-top:10px"></textarea><button class="btn sm" style="margin-top:8px" data-dorestore="1">Restore now</button>`}
   else if(ds.dorestore){try{const j=JSON.parse($('#rst').value);if(!j.vocab||!j.meta)throw 0;S.meta=Object.assign(defMeta(),j.meta);S.vocab=Object.assign(defVocab(),j.vocab);save('meta',S.meta);save('vocab',S.vocab);render();toast('Progress restored')}catch(err){toast('That backup could not be read')}}
   else if(ds.check){const c=P.cur,txt=$('#mys').value.trim();c.mine=txt;if(!txt)return;const fb=$('#aifb');fb.innerHTML='<span class="spin"></span>';
@@ -656,13 +723,15 @@ async function decrypt(pw){const r=await fetch('vocab.enc.json');const e=await r
   const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(e.iv)},key,b64(e.d));return JSON.parse(new TextDecoder().decode(pt))}
 function unlockScreen(msg){$('#app').innerHTML=`<div class="hero"><div class="wrap"><h1>Learning Path</h1><p>Enter your passphrase once to unlock the vocabulary book on this device.</p></div></div><div class="wrap sec"><form id="unl" class="card" style="max-width:520px"><label for="pw">Passphrase</label><input type="text" id="pw" autocomplete="off" autocapitalize="off" spellcheck="false"><p class="note" id="pwmsg">${esc(msg||'')}</p><button class="btn wide" type="submit">Unlock</button></form></div>`}
 document.addEventListener('submit',async e=>{if(e.target.id!=='unl')return;e.preventDefault();const pw=$('#pw').value.trim();$('#pwmsg').innerHTML='<span class="spin"></span> Unlocking…';
-  try{V=await decrypt(pw);try{localStorage.setItem('lp:book',JSON.stringify(V))}catch(err){}start()}catch(err){$('#pwmsg').textContent='That passphrase did not work. Check it and try again.'}});
-function start(){
-  V.forEach(d=>{d.k=d.week+'-'+d.day;DAYS[d.k]=d;d.words.forEach(w=>{W[w.w]=Object.assign({},w,{k:d.k,week:d.week,day:d.day})})});
-  S.meta=Object.assign(defMeta(),lsGet('meta')||{});S.vocab=Object.assign(defVocab(),lsGet('vocab')||{});S.subs={list:[]};
+  try{V=await decrypt(pw);try{localStorage.setItem('lp:book',JSON.stringify(V))}catch(err){}const w=lsGet('who');if(w&&typeof w==='string')setWho(w);else pickScreen()}catch(err){$('#pwmsg').textContent='That passphrase did not work. Check it and try again.'}});
+let started=false;function start(){
+  if(!started){started=true;V.forEach(d=>{d.k=d.week+'-'+d.day;DAYS[d.k]=d;d.words.forEach(w=>{W[w.w]=Object.assign({},w,{k:d.k,week:d.week,day:d.day})})})}
+  S.meta=Object.assign(defMeta(),lsGet('meta')||{});S.vocab=Object.assign(defVocab(),lsGet('vocab')||{});S.subs={list:[]};wkOpen=null;
   const h=location.hash.slice(1);view=subById(h)?{s:'sub',id:h,tab:'learn'}:{s:'home'};render();
 }
-function boot(){const bk=lsGet('book');if(Array.isArray(bk)&&bk.length){V=bk;start()}else unlockScreen()}
+function boot(){const q=new URLSearchParams(location.search).get('who');const qn=q?q.replace(/[^\p{L}\p{N} -]/gu,'').slice(0,20):'';
+  if(qn){const ps=profiles();if(!ps.includes(qn)){ps.push(qn);lsSet('profiles',ps)}try{localStorage.setItem('lp:who',JSON.stringify(qn))}catch(e){}}
+  const bk=lsGet('book');if(!(Array.isArray(bk)&&bk.length))return unlockScreen();V=bk;const w=lsGet('who');if(w&&typeof w==='string'){setWho(w)}else pickScreen()}
 boot();
 }
 </script>
