@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Practice Time</title>
+<meta name="apple-mobile-web-app-title" content="Practice Time">
+<meta name="theme-color" content="#6C5CE7">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+         font-family: -apple-system, "Segoe UI", Arial, sans-serif; background: linear-gradient(#6C5CE7, #4834D4); color: #fff; text-align: center; }
+  img { width: 120px; height: 120px; border-radius: 28px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+  h1 { margin: 18px 0 6px; font-size: 32px; }
+  p { margin: 6px 20px; font-size: 18px; opacity: .9; }
+  .btns { display: flex; gap: 16px; margin-top: 22px; flex-wrap: wrap; justify-content: center; }
+  a.btn { display: inline-block; min-width: 150px; padding: 18px 26px; border-radius: 18px; background: #fff; color: #4834D4;
+          font-size: 22px; font-weight: 700; text-decoration: none; }
+  .tip { margin-top: 28px; font-size: 15px; opacity: .85; max-width: 420px; }
+</style>
+</head>
+<body>
+<img src="icon-512.png" alt="">
+<h1>Practice Time</h1>
+<div id="main"></div>
+<script>
+  // Start page for the girls' iPads. Add it to the Home Screen once from ?child=Name;
+  // the saved link then carries go=1 and opens the app straight away.
+  var APP = 'https://script.google.com/macros/s/AKfycbxLoboNonUUsTJD-i5ovbCjPEEc_XKmP3qeQr7mnTubtD_mWp78ylpwn1Z8M1bpi_AmRQ/exec';
+  var KIDS = ['Inaya', 'Hurain'];
+  var q = new URLSearchParams(location.search);
+  var child = KIDS.filter(function (k) { return k.toLowerCase() === String(q.get('child') || '').toLowerCase(); })[0];
+  var main = document.getElementById('main');
+  function appUrl(c) { return APP + '?child=' + encodeURIComponent(c); }
+  if (child && q.get('go') === '1') {
+    location.replace(appUrl(child));
+  } else if (child) {
+    history.replaceState(null, '', '?child=' + encodeURIComponent(child) + '&go=1');
+    main.innerHTML = '<p>Hi ' + child + '!</p><div class="btns"><a class="btn" href="' + appUrl(child) + '">Start ▶</a></div>' +
+      '<p class="tip">To get the app icon: tap the Share button, then "Add to Home Screen", then Add.</p>';
+  } else {
+    main.innerHTML = '<p>Who is practising?</p><div class="btns">' + KIDS.map(function (k) {
+      return '<a class="btn" href="' + appUrl(k) + '">' + k + '</a>'; }).join('') + '</div>';
+  }
+</script>
+</body>
+</html>
