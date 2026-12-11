@@ -737,7 +737,17 @@ let started=false;function start(){
   S.meta=Object.assign(defMeta(),lsGet('meta')||{});S.vocab=Object.assign(defVocab(),lsGet('vocab')||{});S.subs={list:[]};wkOpen=null;
   const h=location.hash.slice(1);view=subById(h)?{s:'sub',id:h,tab:'learn'}:{s:'home'};render();
 }
-function boot(){const q=new URLSearchParams(location.search).get('who');const qn=q?q.replace(/[^\p{L}\p{N} -]/gu,'').slice(0,20):'';
+// Moving to Practice Time: the girls' 1,100 Words course now lives inside the quiz app.
+// ?who=Name&move=1&back=<app link> sends her saved progress on this iPad to the app once, then goes back.
+function moveToApp(qp){const who=(qp.get('who')||'').replace(/[^\p{L}\p{N} -]/gu,'').slice(0,20),back=qp.get('back')||'';
+  const okBack=/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/(exec|dev)\?/.test(back)?back:STARS_URL+'?words=1&child='+encodeURIComponent(who);
+  const g=n=>{try{return JSON.parse(localStorage.getItem('lp:'+who+':'+n))}catch(e){return null}};
+  const meta=g('meta'),vocab=g('vocab');
+  $('#app').innerHTML=`<div class="hero"><div class="wrap"><h1>Moving your words…</h1><p>${meta?'Sending your words, points and badges to Practice Time.':'No words were saved on this iPad, so there is nothing to move.'}</p></div></div>`;
+  const done=()=>{location.href=okBack};
+  if(!meta||!vocab||!/^(inaya|hurain)$/i.test(who)){setTimeout(done,2500);return}
+  fetch(STARS_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({who,total:totalPts(meta),meta,vocab})}).catch(()=>{}).finally(()=>setTimeout(done,1500))}
+function boot(){const qp=new URLSearchParams(location.search);if(qp.get('move')==='1')return moveToApp(qp);const q=qp.get('who');const qn=q?q.replace(/[^\p{L}\p{N} -]/gu,'').slice(0,20):'';
   if(qn){const ps=profiles();if(!ps.includes(qn)){ps.push(qn);lsSet('profiles',ps)}try{localStorage.setItem('lp:who',JSON.stringify(qn))}catch(e){}}
   const bk=lsGet('book');if(!(Array.isArray(bk)&&bk.length))return unlockScreen();V=bk;const w=lsGet('who');if(w&&typeof w==='string'){setWho(w)}else pickScreen()}
 boot();
